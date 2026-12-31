@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <meta name="theme-color" content="#0f172a">
+  <title>La Papelería y Cacharrería Santa Rita</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: Inter, system-ui, sans-serif; background: linear-gradient(135deg,#fff7ed,#f8fafc,#eef2ff); min-height:100vh; }
+    .card { background:rgba(255,255,255,.96); border:1px solid #e2e8f0; border-radius:1rem; box-shadow:0 8px 25px -14px #0f172a; }
+    .no-scrollbar::-webkit-scrollbar { display:none }
+  </style>
+</head>
+<body class="text-slate-800 pb-24">
+  <header class="sticky top-0 z-40 bg-slate-900 text-white">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div><h1 class="font-extrabold">La Papelería y Cacharrería Santa Rita</h1><p id="modeLabel" class="text-xs text-slate-300">Portal Cliente</p></div>
+      <div class="flex gap-2">
+        <button id="clientBtn" onclick="showClient()" class="px-3 py-1.5 rounded-lg bg-amber-400 text-slate-950 text-xs font-bold">Cliente</button>
+        <button id="adminBtn" onclick="showLogin()" class="px-3 py-1.5 rounded-lg border border-slate-600 text-xs font-bold">Admin</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-3 py-4 space-y-4">
+    <section id="clientView" class="space-y-4">
+      <div class="card p-4 flex flex-wrap gap-3 items-center justify-between">
+        <div><span class="text-xs font-bold bg-amber-100 text-amber-800 px-2 py-1 rounded-full">Catálogo y pedidos</span><h2 class="text-xl font-extrabold mt-1">Haz tu pedido en línea</h2></div>
+        <input id="search" oninput="renderCatalog()" class="w-full sm:w-64 border rounded-xl px-3 py-2" placeholder="Buscar producto">
+      </div>
+
+      <div class="card p-4 grid gap-3 md:grid-cols-5 items-end">
+        <div><label class="text-xs font-bold">Imagen a copiar</label><input id="copyImage" type="file" accept="image/*" capture="environment" class="w-full text-xs mt-1"></div>
+        <div><label class="text-xs font-bold">Tamaño</label><select id="copySize" onchange="copyPreview()" class="w-full border rounded-lg px-3 py-2 mt-1"><option>Carta</option><option>Oficio</option></select></div>
+        <div><label class="text-xs font-bold">Impresión</label><select id="copyColor" onchange="copyPreview()" class="w-full border rounded-lg px-3 py-2 mt-1"><option>Blanco y negro</option><option>Color</option></select></div>
+        <div><label class="text-xs font-bold">Cantidad</label><input id="copyQty" type="number" min="1" value="1" oninput="copyPreview()" class="w-full border rounded-lg px-3 py-2 mt-1"></div>
+        <button onclick="addCopies()" class="bg-amber-400 hover:bg-amber-300 text-slate-950 rounded-xl py-2.5 font-extrabold">Agregar copias</button>
+        <p id="copyPreview" class="md:col-span-5 text-right text-sm font-bold">Subtotal: $500</p>
+      </div>
+
+      <div class="grid lg:grid-cols-3 gap-4 items-start">
+        <div id="catalog" class="lg:col-span-2 grid sm:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+        <aside class="card p-4 space-y-3 lg:sticky lg:top-20">
+          <h3 class="font-extrabold">Tu pedido</h3>
+          <div id="cart" class="space-y-2 max-h-64 overflow-y-auto"></div>
+          <div class="flex justify-between border-t pt-2 font-extrabold"><span>Total</span><span id="cartTotal" class="text-amber-600">$0</span></div>
+          <input id="customerName" class="w-full border rounded-lg px-3 py-2" placeholder="Tu nombre completo *">
+          <input id="customerPhone" class="w-full border rounded-lg px-3 py-2" placeholder="Tu teléfono *" inputmode="tel">
+          <select id="delivery" onchange="toggleDelivery()" class="w-full border rounded-lg px-3 py-2"><option>Recoger en tienda</option><option>Domicilio</option></select>
+          <input id="address" class="hidden w-full border rounded-lg px-3 py-2" placeholder="Dirección de domicilio *">
+          <select id="payment" onchange="togglePayment()" class="w-full border rounded-lg px-3 py-2"><option>Efectivo</option><option>Transferencia (Nequi)</option></select>
+          <div id="nequi" class="hidden rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs">Nequi: <strong>310 810 5958</strong> o <strong>321 254 3927</strong><input id="receipt" type="file" accept="image/*" class="mt-2 w-full"></div>
+          <textarea id="notes" class="w-full border rounded-lg px-3 py-2" rows="2" placeholder="Notas adicionales"></textarea>
+          <button onclick="sendOrder()" class="w-full bg-emerald-600 text-white rounded-xl py-3 font-extrabold">Enviar pedido por WhatsApp</button>
+        </aside>
+      </div>
+    </section>
+
+    <section id="adminView" class="hidden space-y-4">
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div class="card p-3"><p class="text-xs text-slate-500">Ventas hoy</p><p id="kpiSales" class="text-lg font-extrabold text-emerald-700">$0</p></div>
+        <div class="card p-3"><p class="text-xs text-slate-500">Pedidos activos</p><p id="kpiOrders" class="text-lg font-extrabold text-amber-700">0</p></div>
+        <div class="card p-3"><p class="text-xs text-slate-500">Por cobrar</p><p id="kpiDebts" class="text-lg font-extrabold text-rose-700">$0</p></div>
+        <div class="card p-3"><p class="text-xs text-slate-500">Stock bajo</p><p id="kpiStock" class="text-lg font-extrabold">0</p></div>
+      </div>
+      <div class="flex gap-2 overflow-x-auto no-scrollbar">
+        <button onclick="tab='inventory';renderAdmin()" class="px-4 py-2 bg-slate-900 text-white rounded-lg text-xs font-bold">Inventario</button>
+        <button onclick="tab='orders';renderAdmin()" class="px-4 py-2 bg-white border rounded-lg text-xs font-bold">Pedidos</button>
+        <button onclick="tab='sales';renderAdmin()" class="px-4 py-2 bg-white border rounded-lg text-xs font-bold">Ventas</button>
+        <button onclick="tab='debts';renderAdmin()" class="px-4 py-2 bg-white border rounded-lg text-xs font-bold">Fiados</button>
+      </div>
+      <div id="adminPanel"></div>
+    </section>
+  </main>
+
+  <div id="loginModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4">
+    <div class="card w-full max-w-sm p-5 space-y-3">
+      <h3 class="font-extrabold text-lg">Acceso administrador</h3>
+      <input id="loginUser" class="w-full border rounded-lg px-3 py-2" placeholder="Usuario">
+      <input id="loginPass" type="password" class="w-full border rounded-lg px-3 py-2" placeholder="Contraseña">
+      <div class="flex gap-2"><button onclick="closeLogin()" class="flex-1 bg-slate-200 rounded-lg py-2 font-bold">Cancelar</button><button onclick="login()" class="flex-1 bg-slate-900 text-white rounded-lg py-2 font-bold">Entrar</button></div>
+    </div>
+  </div>
+
+  <div class="fixed bottom-4 left-4 z-40">
+    <a href="https://wa.me/573108105958?text=Hola%20Santa%20Rita%2C%20necesito%20soporte." target="_blank" class="block bg-slate-900 text-white border border-amber-400 rounded-full px-4 py-3 text-xs font-extrabold">● Soporte</a>
+  </div>
+  <div id="toast" class="hidden fixed top-4 right-4 z-[60] bg-slate-900 text-white px-4 py-3 rounded-xl text-sm font-bold"></div>
+
+  <script>
+    const KEY='santa_rita_state_v1';
+    let state=JSON.parse(localStorage.getItem(KEY)||'null')||{inventory:[
+      {id:'p1',name:'Cuaderno Argollado 100 hojas',category:'Cuadernos',price:6500,stock:25},
+      {id:'p2',name:'Esfero Negro Punta Media',category:'Esferos',price:1500,stock:60},
+      {id:'p3',name:'Caja de Colores x12',category:'Arte',price:12000,stock:15},
+      {id:'p4',name:'Silicona Líquida 125ml',category:'Cacharrería',price:4200,stock:18}
+    ],orders:[],sales:[],debts:[]};
+    let cart=[],currentUser=null,tab='inventory';
+    const peso=n=>new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0}).format(n||0);
+    function save(){localStorage.setItem(KEY,JSON.stringify(state))}
+    function toast(t){const e=document.getElementById('toast');e.textContent=t;e.classList.remove('hidden');setTimeout(()=>e.classList.add('hidden'),2500)}
+    function showClient(){document.getElementById('clientView').classList.remove('hidden');document.getElementById('adminView').classList.add('hidden');document.getElementById('modeLabel').textContent='Portal Cliente'}
+    function showLogin(){if(currentUser){showAdmin();return}document.getElementById('loginModal').classList.remove('hidden')}
+    function closeLogin(){document.getElementById('loginModal').classList.add('hidden')}
+    function login(){const u=document.getElementById('loginUser').value,p=document.getElementById('loginPass').value;if((u==='admin1'&&p==='Rita2026*')||(u==='cajera2'&&p==='Caja310#')){currentUser=u;closeLogin();showAdmin()}else toast('Usuario o contraseña incorrectos')}
+    function showAdmin(){document.getElementById('clientView').classList.add('hidden');document.getElementById('adminView').classList.remove('hidden');document.getElementById('modeLabel').textContent='Panel administrador';renderAdmin()}
+    function renderCatalog(){const q=document.getElementById('search').value.toLowerCase();document.getElementById('catalog').innerHTML=state.inventory.filter(p=>p.name.toLowerCase().includes(q)).map(p=>`<div class="card p-3 flex flex-col justify-between"><div><p class="text-[10px] font-bold uppercase text-amber-700">${p.category}</p><h4 class="font-bold">${p.name}</h4><p class="text-xs text-slate-500">Stock: ${p.stock}</p></div><div class="flex justify-between items-center mt-3"><strong>${peso(p.price)}</strong><button onclick="addItem('${p.id}')" ${p.stock<=0?'disabled':''} class="px-3 py-1.5 rounded-lg ${p.stock?'bg-amber-400':'bg-slate-200'} text-xs font-bold">${p.stock?'Agregar':'Agotado'}</button></div></div>`).join('')}
+    function addItem(id){const p=state.inventory.find(x=>x.id===id);if(!p||p.stock<1)return;const i=cart.find(x=>x.id===id);if(i){if(i.qty>=p.stock)return toast('Sin más stock');i.qty++}else cart.push({id,name:p.name,price:p.price,qty:1,isCopy:false});renderCart()}
+    function renderCart(){document.getElementById('cart').innerHTML=cart.length?cart.map((i,n)=>`<div class="flex justify-between bg-slate-50 p-2 rounded-lg text-sm"><span>${i.qty}× ${i.name}</span><button onclick="cart.splice(${n},1);renderCart()" class="text-rose-600 font-bold">✕</button></div>`).join(''):'<p class="text-xs text-slate-400">Tu carrito está vacío.</p>';document.getElementById('cartTotal').textContent=peso(cart.reduce((s,i)=>s+i.price*i.qty,0))}
+    function copyPreview(){const size=document.getElementById('copySize').value,color=document.getElementById('copyColor').value,qty=Math.max(1,+document.getElementById('copyQty').value||1);const unit=(size==='Oficio'?700:500)+(color==='Color'?1000:0);document.getElementById('copyPreview').textContent=`Subtotal: ${peso(unit*qty)}`}
+    function addCopies(){const file=document.getElementById('copyImage').files[0];if(!file)return toast('Sube o toma una foto');const reader=new FileReader();reader.onload=()=>{const size=document.getElementById('copySize').value,color=document.getElementById('copyColor').value,qty=Math.max(1,+document.getElementById('copyQty').value||1);const unit=(size==='Oficio'?700:500)+(color==='Color'?1000:0);cart.push({id:'copy-'+Date.now(),name:`Copia ${size} ${color}`,price:unit,qty,isCopy:true,image:reader.result});renderCart();toast('Copias agregadas')};reader.readAsDataURL(file)}
+    function toggleDelivery(){document.getElementById('address').classList.toggle('hidden',document.getElementById('delivery').value!=='Domicilio')}
+    function togglePayment(){document.getElementById('nequi').classList.toggle('hidden',document.getElementById('payment').value!=='Transferencia (Nequi)')}
+    function sendOrder(){const name=document.getElementById('customerName').value.trim(),phone=document.getElementById('customerPhone').value.trim(),delivery=document.getElementById('delivery').value,address=document.getElementById('address').value.trim(),payment=document.getElementById('payment').value,notes=document.getElementById('notes').value.trim();if(!name||!phone)return toast('Completa nombre y teléfono');if(!cart.length)return toast('Agrega productos o copias');if(delivery==='Domicilio'&&!address)return toast('Escribe la dirección');const id='ORD-'+Math.floor(1000+Math.random()*9000),total=cart.reduce((s,i)=>s+i.price*i.qty,0),order={id,date:new Date().toISOString(),customer:name,phone,delivery,address,payment,notes,items:[...cart],total,status:'PENDIENTE'};state.orders.unshift(order);save();const text=`Hola *Santa Rita*, pedido *${id}*:\nCliente: ${name} (${phone})\nEntrega: ${delivery}${address?' - '+address:''}\nPago: ${payment}\n${cart.map(i=>`• ${i.qty}× ${i.name} - ${peso(i.price*i.qty)}`).join('\n')}\nTotal: *${peso(total)}*${notes?'\\nNota: '+notes:''}`;window.open('https://wa.me/573108105958?text='+encodeURIComponent(text),'_blank');cart=[];renderCart();toast(`Pedido ${id} guardado`)}
+    function renderAdmin(){
+      const today=new Date().toISOString().slice(0,10),salesToday=state.sales.filter(s=>s.date.slice(0,10)==today).reduce((a,s)=>a+s.total,0),active=state.orders.filter(o=>o.status!=='ENTREGADO'&&o.status!=='FINALIZADO').length,debt=state.debts.reduce((a,d)=>a+(d.total-(d.payments||[]).reduce((x,p)=>x+p.amount,0)),0);
+      document.getElementById('kpiSales').textContent=peso(salesToday);document.getElementById('kpiOrders').textContent=active;document.getElementById('kpiDebts').textContent=peso(debt);document.getElementById('kpiStock').textContent=state.inventory.filter(p=>p.stock<=5).length;
+      const panel=document.getElementById('adminPanel');
+      if(tab==='inventory') panel.innerHTML=`<div class="card p-4 space-y-3"><h3 class="font-extrabold">Agregar producto</h3><div class="grid sm:grid-cols-5 gap-2"><input id="invName" class="border rounded-lg px-3 py-2" placeholder="Nombre"><input id="invCategory" class="border rounded-lg px-3 py-2" placeholder="Categoría"><input id="invPrice" type="number" class="border rounded-lg px-3 py-2" placeholder="Precio"><input id="invStock" type="number" class="border rounded-lg px-3 py-2" placeholder="Stock"><button onclick="addProduct()" class="bg-emerald-600 text-white rounded-lg font-bold">Guardar</button></div><div class="overflow-x-auto"><table class="w-full text-sm"><thead><tr class="border-b text-left"><th>Producto</th><th>Precio</th><th>Stock</th><th></th></tr></thead><tbody>${state.inventory.map(p=>`<tr class="border-b"><td class="py-2">${p.name}</td><td>${peso(p.price)}</td><td>${p.stock}</td><td><button onclick="adjustStock('${p.id}',1)" class="px-2">+1</button><button onclick="adjustStock('${p.id}',-1)" class="px-2 text-rose-600">-1</button></td></tr>`).join('')}</tbody></table></div></div>`;
+      if(tab==='orders') panel.innerHTML=`<div class="card p-4 space-y-2">${state.orders.length?state.orders.map(o=>`<div class="border rounded-xl p-3"><div class="flex flex-wrap justify-between gap-2"><strong>${o.id} · ${o.customer}</strong><select onchange="setOrderStatus('${o.id}',this.value)" class="border rounded px-2 text-xs">${['PENDIENTE','ALISTADO EN TIENDA','DESPACHADO','EN CAMINO','LLEGADO','ENTREGADO','FINALIZADO'].map(s=>`<option ${o.status===s?'selected':''}>${s}</option>`).join('')}</select></div><p class="text-xs text-slate-600 mt-1">${o.items.map(i=>i.qty+'× '+i.name).join(', ')} · ${peso(o.total)}</p></div>`).join(''):'<p class="text-sm text-slate-500">Sin pedidos.</p>'}</div>`;
+      if(tab==='sales') panel.innerHTML=`<div class="card p-4"><h3 class="font-extrabold mb-3">Ventas registradas</h3>${state.sales.length?`<div class="overflow-x-auto"><table class="w-full text-sm"><tbody>${state.sales.map(s=>`<tr class="border-b"><td class="py-2">${s.id}</td><td>${new Date(s.date).toLocaleString('es-CO')}</td><td>${s.type||'POS'}</td><td class="font-bold">${peso(s.total)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="text-sm text-slate-500">Sin ventas.</p>'}</div>`;
+      if(tab==='debts') panel.innerHTML=`<div class="card p-4 grid md:grid-cols-2 gap-3"><div class="space-y-2"><h3 class="font-extrabold">Registrar fiado</h3><input id="debtName" class="w-full border rounded-lg px-3 py-2" placeholder="Cliente"><input id="debtPhone" class="w-full border rounded-lg px-3 py-2" placeholder="WhatsApp"><input id="debtItem" class="w-full border rounded-lg px-3 py-2" placeholder="Producto"><input id="debtAmount" type="number" class="w-full border rounded-lg px-3 py-2" placeholder="Valor"><button onclick="addDebt()" class="w-full bg-slate-900 text-white rounded-lg py-2 font-bold">Guardar deuda</button></div><div class="space-y-2"><h3 class="font-extrabold">Deudas</h3>${state.debts.map(d=>{const paid=(d.payments||[]).reduce((a,p)=>a+p.amount,0),bal=d.total-paid;return `<div class="border rounded-lg p-2 text-sm"><strong>${d.customer}</strong> · Total ${peso(d.total)} · Saldo ${peso(bal)}${bal?` <button onclick="addDebtPayment('${d.id}')" class="ml-2 text-emerald-700 font-bold">Abonar</button>`:' <span class="text-emerald-700 font-bold">PAGADO</span>'}</div>`}).join('')||'<p class="text-sm text-slate-500">Sin fiados.</p>'}</div></div>`;
+    }
+    function addProduct(){const name=document.getElementById('invName').value.trim(),category=document.getElementById('invCategory').value.trim()||'General',price=+document.getElementById('invPrice').value,stock=+document.getElementById('invStock').value;if(!name||price<=0)return toast('Completa nombre y precio');state.inventory.unshift({id:'p'+Date.now(),name,category,price,stock:stock||0});save();renderAdmin();renderCatalog();toast('Producto guardado')}
+    function adjustStock(id,n){const p=state.inventory.find(x=>x.id===id);if(p){p.stock=Math.max(0,p.stock+n);save();renderAdmin();renderCatalog()}}
+    function setOrderStatus(id,status){const o=state.orders.find(x=>x.id===id);if(o){o.status=status;save();toast('Estado actualizado')}}
+    function addDebt(){const customer=document.getElementById('debtName').value.trim(),phone=document.getElementById('debtPhone').value.trim(),item=document.getElementById('debtItem').value.trim(),total=+document.getElementById('debtAmount').value;if(!customer||!phone||!item||total<=0)return toast('Completa todos los datos');state.debts.unshift({id:'D-'+Date.now(),customer,phone,item,total,payments:[]});save();renderAdmin();toast('Deuda guardada')}
+    function addDebtPayment(id){const d=state.debts.find(x=>x.id===id),paid=(d.payments||[]).reduce((a,p)=>a+p.amount,0),bal=d.total-paid,amount=+prompt(`Saldo pendiente ${peso(bal)}. Monto del abono:`);if(!amount||amount<=0||amount>bal)return toast('Abono inválido');d.payments.push({amount,date:new Date().toISOString()});const newPaid=d.payments.reduce((a,p)=>a+p.amount,0),sale={id:'V-'+Date.now(),date:new Date().toISOString(),type:'Abono deuda '+d.id,total:amount};state.sales.unshift(sale);save();renderAdmin();const phone=d.phone.replace(/\D/g,''),remaining=d.total-newPaid,text=`Hola ${d.customer}, registramos un abono de ${peso(amount)} a tu deuda ${d.id}. Saldo pendiente: ${peso(remaining)}.`;window.open(`https://wa.me/57${phone}?text=${encodeURIComponent(text)}`,'_blank')}
+
+    renderCatalog();renderCart();copyPreview();
+  </script>
+</body>
+</html>
