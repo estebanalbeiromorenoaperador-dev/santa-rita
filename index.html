@@ -1,134 +1,1416 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-  <meta name="theme-color" content="#0f172a">
-  <title>La Papelería y Cacharrería Santa Rita</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <style>
-    body { font-family: Inter, system-ui, sans-serif; background: linear-gradient(135deg,#fff7ed,#f8fafc,#eef2ff); min-height:100vh; }
-    .card { background:rgba(255,255,255,.96); border:1px solid #e2e8f0; border-radius:1rem; box-shadow:0 8px 25px -14px #0f172a; }
-    .no-scrollbar::-webkit-scrollbar { display:none }
-  </style>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#0f172a" />
+    <title>La Papelería y Cacharrería Santa Rita</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <style>
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background: radial-gradient(circle at top left, #fff7ed 0%, #f8fafc 45%, #eef2ff 100%);
+            min-height: 100vh;
+            padding-bottom: 5.5rem;
+            -webkit-tap-highlight-color: transparent;
+        }
+        input, select, textarea { font-size: 16px; }
+        @media (min-width: 768px) { input, select, textarea { font-size: 14px; } }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(226, 232, 240, 0.9);
+            border-radius: 1rem;
+            box-shadow: 0 6px 24px -10px rgba(15, 23, 42, 0.12);
+            position: relative;
+            overflow: hidden;
+        }
+        .glass-card::before {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #f59e0b, #ea580c, #0f172a);
+        }
+        @media print {
+            body * { visibility: hidden !important; }
+            #receipt-modal, #receipt-modal * { visibility: visible !important; }
+            #receipt-modal {
+                position: static !important;
+                inset: auto !important;
+                background: #fff !important;
+                padding: 0 !important;
+                overflow: visible !important;
+                height: auto !important;
+                max-height: none !important;
+            }
+            #receipt-content {
+                max-height: none !important;
+                overflow: visible !important;
+                box-shadow: none !important;
+                border: none !important;
+                width: 100% !important;
+                max-width: 100% !important;
+            }
+            .no-print { display: none !important; }
+        }
+    </style>
 </head>
-<body class="text-slate-800 pb-24">
-  <header class="sticky top-0 z-40 bg-slate-900 text-white">
-    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
-      <div><h1 class="font-extrabold">La Papelería y Cacharrería Santa Rita</h1><p id="modeLabel" class="text-xs text-slate-300">Portal Cliente</p></div>
-      <div class="flex gap-2">
-        <button id="clientBtn" onclick="showClient()" class="px-3 py-1.5 rounded-lg bg-amber-400 text-slate-950 text-xs font-bold">Cliente</button>
-        <button id="adminBtn" onclick="showLogin()" class="px-3 py-1.5 rounded-lg border border-slate-600 text-xs font-bold">Admin</button>
-      </div>
+<body class="text-slate-800">
+    <!-- Toast -->
+    <div id="toast" class="fixed top-4 right-4 z-[999] hidden max-w-sm px-4 py-3 rounded-xl text-sm font-semibold text-white shadow-xl transition-all"></div>
+
+    <!-- Header -->
+    <header class="sticky top-0 z-40 bg-slate-900/95 backdrop-blur text-white border-b border-slate-800 no-print">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 font-extrabold flex items-center justify-center shrink-0">SR</div>
+                <div class="min-w-0">
+                    <h1 class="text-sm sm:text-base font-extrabold tracking-tight truncate">La Papelería y Cacharrería Santa Rita</h1>
+                    <p id="session-badge" class="text-[11px] text-slate-300 truncate">Portal Cliente · Disponible</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+                <button id="install-app-btn" onclick="installPWA()" class="hidden px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold">Instalar App</button>
+                <button id="btn-mode-client" onclick="switchMode('client')" class="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 text-xs font-bold">Vista Cliente</button>
+                <button id="btn-mode-admin" onclick="openAdminLogin()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold border border-slate-700">Panel Admin</button>
+                <button id="btn-logout" onclick="logoutAdmin()" class="hidden px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">Salir</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl mx-auto px-3 sm:px-6 pt-4 space-y-4">
+        <!-- VISTA CLIENTE -->
+        <section id="client-view" class="space-y-4">
+            <div class="glass-card p-4 sm:p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                <div>
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">Catálogo y Pedidos</span>
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">Haz tu pedido en línea</h2>
+                    <p class="text-xs sm:text-sm text-slate-600">Elige productos, pide copias con imagen (Carta u Oficio) y envía tu orden por WhatsApp.</p>
+                </div>
+                <div class="flex gap-2">
+                    <input id="client-search" oninput="renderClientCatalog()" type="text" placeholder="Buscar producto..." class="w-full md:w-64 px-3.5 py-2 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500" />
+                </div>
+            </div>
+
+            <div id="client-categories" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+
+            <!-- Servicio de Copias -->
+            <div class="glass-card p-4 sm:p-5 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h3 class="text-base font-extrabold text-slate-900">Servicio de Copias</h3>
+                        <p class="text-xs text-slate-600">Sube o toma foto del documento, elige tamaño (Carta u Oficio) y tipo de impresión.</p>
+                    </div>
+                    <span id="copy-unit-price-badge" class="px-3 py-1 rounded-full bg-slate-900 text-amber-300 text-xs font-bold">$500 / copia</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Imagen a copiar</label>
+                        <input id="copy-image-input" type="file" accept="image/*" capture="environment" onchange="handleCopyImage(event)" class="w-full text-xs file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-amber-100 file:text-amber-900 file:font-semibold border border-slate-300 rounded-xl p-1 bg-white" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Tamaño</label>
+                        <select id="copy-size" onchange="updateCopyPricePreview()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                            <option value="Carta">Carta</option>
+                            <option value="Oficio">Oficio</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Impresión</label>
+                        <select id="copy-color" onchange="updateCopyPricePreview()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                            <option value="Blanco y negro">Blanco y negro</option>
+                            <option value="Color">Color</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Cantidad</label>
+                        <input id="copy-qty" type="number" min="1" value="1" oninput="updateCopyPricePreview()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white" />
+                    </div>
+                    <button onclick="addCopyServiceToOrder()" class="w-full py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm">Agregar copias</button>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <img id="copy-image-preview" class="hidden w-28 h-20 object-cover rounded-xl border border-slate-200" alt="Vista previa copia" />
+                    <span id="copy-subtotal-preview" class="text-sm font-bold text-slate-800 ml-auto">Subtotal: $500</span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+                <!-- Catálogo -->
+                <div id="client-catalog" class="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+
+                <!-- Carrito y Rastreador -->
+                <div class="space-y-4 lg:sticky lg:top-20">
+                    <div class="glass-card p-4 space-y-3">
+                        <h3 class="text-base font-extrabold text-slate-900">Tu pedido</h3>
+                        <div id="client-cart" class="space-y-2 max-h-60 overflow-y-auto text-sm"></div>
+                        <div class="flex justify-between items-center pt-2 border-t border-slate-200 font-extrabold text-base">
+                            <span>Total</span>
+                            <span id="client-cart-total" class="text-amber-600">$0</span>
+                        </div>
+
+                        <div class="space-y-2 pt-1">
+                            <input id="client-name" type="text" placeholder="Tu nombre completo *" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white" />
+                            <input id="client-phone" type="tel" placeholder="Tu WhatsApp / teléfono *" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white" />
+                            <div class="grid grid-cols-2 gap-2">
+                                <select id="client-delivery" onchange="toggleAddressField()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                                    <option value="Recoger en tienda">Recoger en tienda</option>
+                                    <option value="Domicilio">Domicilio</option>
+                                </select>
+                                <select id="client-payment" onchange="togglePaymentBox()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                                    <option value="Efectivo">Efectivo</option>
+                                    <option value="Transferencia (Nequi)">Transferencia (Nequi)</option>
+                                </select>
+                            </div>
+                            <input id="client-address" type="text" placeholder="Dirección para domicilio *" class="hidden w-full px-3 py-2 rounded-xl border border-slate-300 bg-white" />
+
+                            <div id="client-nequi-box" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-300 space-y-2 text-xs text-amber-950">
+                                <p class="font-bold">Pago previo obligatorio para enviar transferencia:</p>
+                                <p>Nequi: <strong>310 810 5958</strong> o <strong>321 254 3927</strong></p>
+                                <label class="block font-semibold">Sube el comprobante de pago *</label>
+                                <input id="client-receipt-input" type="file" accept="image/*" onchange="handleClientReceipt(event)" class="w-full bg-white rounded-lg p-1 border border-amber-300" />
+                                <img id="client-receipt-preview" class="hidden w-full h-32 object-cover rounded-lg border border-amber-200" alt="Comprobante Nequi" />
+                            </div>
+
+                            <textarea id="client-notes" rows="2" placeholder="Notas adicionales (opcional)" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"></textarea>
+                            <button onclick="submitClientOrder()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm shadow">Enviar pedido por WhatsApp</button>
+                        </div>
+                    </div>
+
+                    <!-- Rastreador -->
+                    <div class="glass-card p-4 space-y-2.5">
+                        <h3 class="text-sm font-extrabold text-slate-900">Rastrear mi pedido</h3>
+                        <div class="flex gap-2">
+                            <input id="track-order-input" type="text" placeholder="Ej: ORD-1234" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-white uppercase" />
+                            <button onclick="renderOrderTracker(document.getElementById('track-order-input').value)" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Buscar</button>
+                        </div>
+                        <div id="order-tracker-result" class="text-xs text-slate-600">Ingresa tu código de pedido para ver su estado.</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PANEL ADMIN -->
+        <section id="admin-view" class="hidden space-y-4">
+            <!-- KPIs -->
+            <div id="admin-kpis" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+            <!-- Tabs -->
+            <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+                <button data-tab="pos" onclick="switchAdminTab('pos')" class="admin-tab px-4 py-2 rounded-xl text-xs font-extrabold bg-slate-900 text-white shrink-0">Registrar Venta</button>
+                <button data-tab="orders" onclick="switchAdminTab('orders')" class="admin-tab px-4 py-2 rounded-xl text-xs font-extrabold bg-white text-slate-700 border border-slate-200 shrink-0">Pedidos</button>
+                <button data-tab="inventory" onclick="switchAdminTab('inventory')" class="admin-tab px-4 py-2 rounded-xl text-xs font-extrabold bg-white text-slate-700 border border-slate-200 shrink-0">Inventario & QR</button>
+                <button data-tab="sales" onclick="switchAdminTab('sales')" class="admin-tab px-4 py-2 rounded-xl text-xs font-extrabold bg-white text-slate-700 border border-slate-200 shrink-0">Ventas Día/Mes</button>
+                <button data-tab="debts" onclick="switchAdminTab('debts')" class="admin-tab px-4 py-2 rounded-xl text-xs font-extrabold bg-white text-slate-700 border border-slate-200 shrink-0">Deudas / Fiados</button>
+            </div>
+
+            <!-- TAB: POS -->
+            <div id="tab-pos" class="admin-panel grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+                <div class="lg:col-span-2 glass-card p-4 space-y-3">
+                    <div class="flex flex-wrap gap-2 justify-between items-center">
+                        <h3 class="text-base font-extrabold">Caja / POS</h3>
+                        <div class="flex gap-2">
+                            <input id="pos-search" oninput="renderPOS()" type="text" placeholder="Buscar o escanear código..." class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-sm" />
+                            <button onclick="openScanner('pos')" class="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold">Escanear QR</button>
+                        </div>
+                    </div>
+                    <div id="pos-products" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-h-[28rem] overflow-y-auto"></div>
+                </div>
+                <div class="glass-card p-4 space-y-3">
+                    <h3 class="text-base font-extrabold">Ticket de venta</h3>
+                    <div id="pos-cart" class="space-y-2 max-h-56 overflow-y-auto text-sm"></div>
+                    <div class="flex justify-between font-extrabold text-base border-t pt-2">
+                        <span>Total</span>
+                        <span id="pos-total" class="text-emerald-600">$0</span>
+                    </div>
+                    <input id="pos-staff-name" type="text" placeholder="Quien atendió (Nombre) *" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white" />
+                    <input id="pos-staff-phone" type="tel" placeholder="Teléfono quien atendió *" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white" />
+                    <select id="pos-payment" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                        <option value="Efectivo">Efectivo</option>
+                        <option value="Nequi">Nequi</option>
+                        <option value="Tarjeta">Tarjeta</option>
+                    </select>
+                    <button onclick="completePOSSale()" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-sm">Registrar y generar recibo</button>
+                </div>
+            </div>
+
+            <!-- TAB: ORDERS -->
+            <div id="tab-orders" class="admin-panel hidden glass-card p-4 space-y-3">
+                <div class="flex flex-wrap justify-between items-center gap-2">
+                    <h3 class="text-base font-extrabold">Pedidos de clientes</h3>
+                    <select id="orders-filter" onchange="renderOrders()" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-sm">
+                        <option value="ALL">Todos</option>
+                        <option value="PENDIENTE">Pendientes</option>
+                        <option value="ALISTADO EN TIENDA">Alistado en tienda</option>
+                        <option value="DESPACHADO">Despachado</option>
+                        <option value="EN CAMINO">En camino</option>
+                        <option value="LLEGADO">Llegado</option>
+                        <option value="ENTREGADO">Entregado</option>
+                        <option value="FINALIZADO">Finalizado</option>
+                    </select>
+                </div>
+                <div id="orders-list" class="space-y-3"></div>
+            </div>
+
+            <!-- TAB: INVENTORY -->
+            <div id="tab-inventory" class="admin-panel hidden space-y-4">
+                <div class="glass-card p-4 space-y-3">
+                    <h3 class="text-base font-extrabold">Agregar / Editar producto</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
+                        <input id="inv-name" type="text" placeholder="Nombre del producto *" class="lg:col-span-2 px-3 py-2 rounded-xl border border-slate-300 bg-white" />
+                        <input id="inv-category" list="category-suggestions" type="text" placeholder="Categoría *" class="px-3 py-2 rounded-xl border border-slate-300 bg-white" />
+                        <datalist id="category-suggestions"></datalist>
+                        <input id="inv-price" type="number" min="0" placeholder="Precio *" class="px-3 py-2 rounded-xl border border-slate-300 bg-white" />
+                        <input id="inv-stock" type="number" min="0" placeholder="Stock *" class="px-3 py-2 rounded-xl border border-slate-300 bg-white" />
+                        <div class="flex gap-1.5">
+                            <input id="inv-code" type="text" placeholder="Código QR" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white" />
+                            <button type="button" onclick="openScanner('inv')" class="px-3 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold shrink-0">QR</button>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <input id="inv-photo-input" type="file" accept="image/*" onchange="handleInvPhoto(event)" class="text-xs" />
+                        <button onclick="saveInventoryItem()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-bold">Guardar producto</button>
+                    </div>
+                </div>
+                <div class="glass-card p-4 overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead>
+                            <tr class="border-b text-xs text-slate-500">
+                                <th class="py-2 pr-3">Producto</th>
+                                <th class="py-2 pr-3">Categoría</th>
+                                <th class="py-2 pr-3">Código</th>
+                                <th class="py-2 pr-3">Precio</th>
+                                <th class="py-2 pr-3">Stock</th>
+                                <th class="py-2">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inventory-tbody" class="divide-y"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- TAB: SALES -->
+            <div id="tab-sales" class="admin-panel hidden glass-card p-4 space-y-3">
+                <div class="flex flex-wrap justify-between items-center gap-2">
+                    <h3 class="text-base font-extrabold">Ventas y abonos de deudas</h3>
+                    <div class="flex gap-2">
+                        <select id="sales-period" onchange="renderSales()" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-sm">
+                            <option value="day">Hoy</option>
+                            <option value="month">Este mes</option>
+                            <option value="all">Todo</option>
+                        </select>
+                        <button onclick="exportSalesCSV()" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold">Exportar CSV</button>
+                    </div>
+                </div>
+                <div id="sales-summary" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs"></div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead>
+                            <tr class="border-b text-xs text-slate-500">
+                                <th class="py-2 pr-3">ID</th>
+                                <th class="py-2 pr-3">Fecha</th>
+                                <th class="py-2 pr-3">Tipo</th>
+                                <th class="py-2 pr-3">Atendió</th>
+                                <th class="py-2 pr-3">Método</th>
+                                <th class="py-2 pr-3">Total</th>
+                                <th class="py-2">Recibo</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sales-tbody" class="divide-y"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- TAB: DEBTS -->
+            <div id="tab-debts" class="admin-panel hidden grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+                <div class="glass-card p-4 space-y-3">
+                    <h3 class="text-base font-extrabold">Nueva deuda / fiado</h3>
+                    <input id="debt-customer" type="text" placeholder="Nombre del cliente *" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white" />
+                    <input id="debt-phone" type="tel" placeholder="WhatsApp del cliente *" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white" />
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                        <label class="block text-xs font-bold text-slate-700">Seleccionar producto del inventario</label>
+                        <select id="debt-product-select" onchange="onDebtProductSelect()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm"></select>
+                        <div class="grid grid-cols-3 gap-2">
+                            <input id="debt-item-name" type="text" placeholder="Producto" class="col-span-2 px-2.5 py-1.5 rounded-lg border bg-white text-sm" />
+                            <input id="debt-item-price" type="number" min="0" placeholder="Precio" class="px-2.5 py-1.5 rounded-lg border bg-white text-sm" />
+                        </div>
+                        <div class="flex gap-2">
+                            <input id="debt-item-qty" type="number" min="1" value="1" placeholder="Cant." class="w-24 px-2.5 py-1.5 rounded-lg border bg-white text-sm" />
+                            <button type="button" onclick="addDebtItem()" class="flex-1 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs">Agregar ítem</button>
+                        </div>
+                        <div id="debt-draft-items" class="space-y-1 text-xs"></div>
+                        <div class="flex justify-between text-xs font-extrabold pt-1 border-t border-slate-200">
+                            <span>Subtotal deuda</span>
+                            <span id="debt-draft-total">$0</span>
+                        </div>
+                    </div>
+                    <button type="button" onclick="saveDebt()" class="w-full py-2.5 rounded-xl bg-slate-900 text-white font-extrabold text-sm">Guardar deuda</button>
+                </div>
+                <div class="lg:col-span-2 glass-card p-4 space-y-3">
+                    <div class="flex flex-wrap justify-between items-center gap-2">
+                        <h3 class="text-base font-extrabold">Registro de deudas</h3>
+                        <div class="flex gap-1.5">
+                            <button onclick="setDebtFilter('ALL')" class="px-3 py-1 rounded-lg bg-slate-200 text-xs font-bold">Todas</button>
+                            <button onclick="setDebtFilter('PENDING')" class="px-3 py-1 rounded-lg bg-rose-100 text-rose-800 text-xs font-bold">Pendientes</button>
+                            <button onclick="setDebtFilter('PAID')" class="px-3 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-xs font-bold">Pagadas</button>
+                        </div>
+                    </div>
+                    <div id="debts-totals" class="grid grid-cols-2 gap-2 text-xs"></div>
+                    <div id="debts-list" class="space-y-2.5"></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Soporte Flotante (Solo 310 810 5958: WhatsApp + Llamada) -->
+    <div class="fixed bottom-4 left-4 z-50 no-print">
+        <div id="support-menu" class="hidden mb-2 p-3 rounded-2xl bg-slate-900 text-white shadow-2xl border border-slate-700 w-60 space-y-2">
+            <p class="text-xs font-bold text-amber-300">Soporte Santa Rita</p>
+            <p class="text-sm font-extrabold">310 810 5958</p>
+            <a href="https://wa.me/573108105958?text=Hola%20Santa%20Rita%2C%20necesito%20soporte." target="_blank" class="block w-full text-center py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-extrabold">WhatsApp</a>
+            <a href="tel:+573108105958" class="block w-full text-center py-2 rounded-xl bg-amber-400 text-slate-950 text-xs font-extrabold">Llamar por minutos</a>
+        </div>
+        <button onclick="toggleSupportMenu()" class="px-4 py-3 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs shadow-xl border border-amber-400/60 flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+            Soporte
+        </button>
     </div>
-  </header>
 
-  <main class="max-w-7xl mx-auto px-3 py-4 space-y-4">
-    <section id="clientView" class="space-y-4">
-      <div class="card p-4 flex flex-wrap gap-3 items-center justify-between">
-        <div><span class="text-xs font-bold bg-amber-100 text-amber-800 px-2 py-1 rounded-full">Catálogo y pedidos</span><h2 class="text-xl font-extrabold mt-1">Haz tu pedido en línea</h2></div>
-        <input id="search" oninput="renderCatalog()" class="w-full sm:w-64 border rounded-xl px-3 py-2" placeholder="Buscar producto">
-      </div>
-
-      <div class="card p-4 grid gap-3 md:grid-cols-5 items-end">
-        <div><label class="text-xs font-bold">Imagen a copiar</label><input id="copyImage" type="file" accept="image/*" capture="environment" class="w-full text-xs mt-1"></div>
-        <div><label class="text-xs font-bold">Tamaño</label><select id="copySize" onchange="copyPreview()" class="w-full border rounded-lg px-3 py-2 mt-1"><option>Carta</option><option>Oficio</option></select></div>
-        <div><label class="text-xs font-bold">Impresión</label><select id="copyColor" onchange="copyPreview()" class="w-full border rounded-lg px-3 py-2 mt-1"><option>Blanco y negro</option><option>Color</option></select></div>
-        <div><label class="text-xs font-bold">Cantidad</label><input id="copyQty" type="number" min="1" value="1" oninput="copyPreview()" class="w-full border rounded-lg px-3 py-2 mt-1"></div>
-        <button onclick="addCopies()" class="bg-amber-400 hover:bg-amber-300 text-slate-950 rounded-xl py-2.5 font-extrabold">Agregar copias</button>
-        <p id="copyPreview" class="md:col-span-5 text-right text-sm font-bold">Subtotal: $500</p>
-      </div>
-
-      <div class="grid lg:grid-cols-3 gap-4 items-start">
-        <div id="catalog" class="lg:col-span-2 grid sm:grid-cols-2 xl:grid-cols-3 gap-3"></div>
-        <aside class="card p-4 space-y-3 lg:sticky lg:top-20">
-          <h3 class="font-extrabold">Tu pedido</h3>
-          <div id="cart" class="space-y-2 max-h-64 overflow-y-auto"></div>
-          <div class="flex justify-between border-t pt-2 font-extrabold"><span>Total</span><span id="cartTotal" class="text-amber-600">$0</span></div>
-          <input id="customerName" class="w-full border rounded-lg px-3 py-2" placeholder="Tu nombre completo *">
-          <input id="customerPhone" class="w-full border rounded-lg px-3 py-2" placeholder="Tu teléfono *" inputmode="tel">
-          <select id="delivery" onchange="toggleDelivery()" class="w-full border rounded-lg px-3 py-2"><option>Recoger en tienda</option><option>Domicilio</option></select>
-          <input id="address" class="hidden w-full border rounded-lg px-3 py-2" placeholder="Dirección de domicilio *">
-          <select id="payment" onchange="togglePayment()" class="w-full border rounded-lg px-3 py-2"><option>Efectivo</option><option>Transferencia (Nequi)</option></select>
-          <div id="nequi" class="hidden rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs">Nequi: <strong>310 810 5958</strong> o <strong>321 254 3927</strong><input id="receipt" type="file" accept="image/*" class="mt-2 w-full"></div>
-          <textarea id="notes" class="w-full border rounded-lg px-3 py-2" rows="2" placeholder="Notas adicionales"></textarea>
-          <button onclick="sendOrder()" class="w-full bg-emerald-600 text-white rounded-xl py-3 font-extrabold">Enviar pedido por WhatsApp</button>
-        </aside>
-      </div>
-    </section>
-
-    <section id="adminView" class="hidden space-y-4">
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <div class="card p-3"><p class="text-xs text-slate-500">Ventas hoy</p><p id="kpiSales" class="text-lg font-extrabold text-emerald-700">$0</p></div>
-        <div class="card p-3"><p class="text-xs text-slate-500">Pedidos activos</p><p id="kpiOrders" class="text-lg font-extrabold text-amber-700">0</p></div>
-        <div class="card p-3"><p class="text-xs text-slate-500">Por cobrar</p><p id="kpiDebts" class="text-lg font-extrabold text-rose-700">$0</p></div>
-        <div class="card p-3"><p class="text-xs text-slate-500">Stock bajo</p><p id="kpiStock" class="text-lg font-extrabold">0</p></div>
-      </div>
-      <div class="flex gap-2 overflow-x-auto no-scrollbar">
-        <button onclick="tab='inventory';renderAdmin()" class="px-4 py-2 bg-slate-900 text-white rounded-lg text-xs font-bold">Inventario</button>
-        <button onclick="tab='orders';renderAdmin()" class="px-4 py-2 bg-white border rounded-lg text-xs font-bold">Pedidos</button>
-        <button onclick="tab='sales';renderAdmin()" class="px-4 py-2 bg-white border rounded-lg text-xs font-bold">Ventas</button>
-        <button onclick="tab='debts';renderAdmin()" class="px-4 py-2 bg-white border rounded-lg text-xs font-bold">Fiados</button>
-      </div>
-      <div id="adminPanel"></div>
-    </section>
-  </main>
-
-  <div id="loginModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4">
-    <div class="card w-full max-w-sm p-5 space-y-3">
-      <h3 class="font-extrabold text-lg">Acceso administrador</h3>
-      <input id="loginUser" class="w-full border rounded-lg px-3 py-2" placeholder="Usuario">
-      <input id="loginPass" type="password" class="w-full border rounded-lg px-3 py-2" placeholder="Contraseña">
-      <div class="flex gap-2"><button onclick="closeLogin()" class="flex-1 bg-slate-200 rounded-lg py-2 font-bold">Cancelar</button><button onclick="login()" class="flex-1 bg-slate-900 text-white rounded-lg py-2 font-bold">Entrar</button></div>
+    <!-- Modal Login Admin -->
+    <div id="login-modal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-3 shadow-2xl">
+            <h3 class="text-lg font-extrabold text-slate-900">Acceso Panel Admin</h3>
+            <p class="text-xs text-slate-500">Ingresa con uno de los usuarios autorizados.</p>
+            <input id="login-user" type="text" placeholder="Usuario" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+            <input id="login-pass" type="password" placeholder="Contraseña" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+            <div class="flex gap-2 pt-1">
+                <button onclick="closeLoginModal()" class="flex-1 py-2 rounded-xl bg-slate-200 text-slate-800 font-bold text-sm">Cancelar</button>
+                <button onclick="submitAdminLogin()" class="flex-1 py-2 rounded-xl bg-slate-900 text-white font-bold text-sm">Entrar</button>
+            </div>
+        </div>
     </div>
-  </div>
 
-  <div class="fixed bottom-4 left-4 z-40">
-    <a href="https://wa.me/573108105958?text=Hola%20Santa%20Rita%2C%20necesito%20soporte." target="_blank" class="block bg-slate-900 text-white border border-amber-400 rounded-full px-4 py-3 text-xs font-extrabold">● Soporte</a>
-  </div>
-  <div id="toast" class="hidden fixed top-4 right-4 z-[60] bg-slate-900 text-white px-4 py-3 rounded-xl text-sm font-bold"></div>
+    <!-- Modal Entrega de Pedido -->
+    <div id="deliver-modal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-3 shadow-2xl">
+            <h3 class="text-lg font-extrabold text-slate-900">Entregar pedido</h3>
+            <input id="deliver-staff-name" type="text" placeholder="Nombre de quien atendió *" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+            <input id="deliver-staff-phone" type="tel" placeholder="Teléfono de quien atendió *" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+            <div class="flex gap-2">
+                <button onclick="closeDeliverModal()" class="flex-1 py-2 rounded-xl bg-slate-200 font-bold text-sm">Cancelar</button>
+                <button onclick="confirmOrderDelivery()" class="flex-1 py-2 rounded-xl bg-emerald-600 text-white font-bold text-sm">Confirmar entrega</button>
+            </div>
+        </div>
+    </div>
 
-  <script>
-    const KEY='santa_rita_state_v1';
-    let state=JSON.parse(localStorage.getItem(KEY)||'null')||{inventory:[
-      {id:'p1',name:'Cuaderno Argollado 100 hojas',category:'Cuadernos',price:6500,stock:25},
-      {id:'p2',name:'Esfero Negro Punta Media',category:'Esferos',price:1500,stock:60},
-      {id:'p3',name:'Caja de Colores x12',category:'Arte',price:12000,stock:15},
-      {id:'p4',name:'Silicona Líquida 125ml',category:'Cacharrería',price:4200,stock:18}
-    ],orders:[],sales:[],debts:[]};
-    let cart=[],currentUser=null,tab='inventory';
-    const peso=n=>new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0}).format(n||0);
-    function save(){localStorage.setItem(KEY,JSON.stringify(state))}
-    function toast(t){const e=document.getElementById('toast');e.textContent=t;e.classList.remove('hidden');setTimeout(()=>e.classList.add('hidden'),2500)}
-    function showClient(){document.getElementById('clientView').classList.remove('hidden');document.getElementById('adminView').classList.add('hidden');document.getElementById('modeLabel').textContent='Portal Cliente'}
-    function showLogin(){if(currentUser){showAdmin();return}document.getElementById('loginModal').classList.remove('hidden')}
-    function closeLogin(){document.getElementById('loginModal').classList.add('hidden')}
-    function login(){const u=document.getElementById('loginUser').value,p=document.getElementById('loginPass').value;if((u==='admin1'&&p==='Rita2026*')||(u==='cajera2'&&p==='Caja310#')){currentUser=u;closeLogin();showAdmin()}else toast('Usuario o contraseña incorrectos')}
-    function showAdmin(){document.getElementById('clientView').classList.add('hidden');document.getElementById('adminView').classList.remove('hidden');document.getElementById('modeLabel').textContent='Panel administrador';renderAdmin()}
-    function renderCatalog(){const q=document.getElementById('search').value.toLowerCase();document.getElementById('catalog').innerHTML=state.inventory.filter(p=>p.name.toLowerCase().includes(q)).map(p=>`<div class="card p-3 flex flex-col justify-between"><div><p class="text-[10px] font-bold uppercase text-amber-700">${p.category}</p><h4 class="font-bold">${p.name}</h4><p class="text-xs text-slate-500">Stock: ${p.stock}</p></div><div class="flex justify-between items-center mt-3"><strong>${peso(p.price)}</strong><button onclick="addItem('${p.id}')" ${p.stock<=0?'disabled':''} class="px-3 py-1.5 rounded-lg ${p.stock?'bg-amber-400':'bg-slate-200'} text-xs font-bold">${p.stock?'Agregar':'Agotado'}</button></div></div>`).join('')}
-    function addItem(id){const p=state.inventory.find(x=>x.id===id);if(!p||p.stock<1)return;const i=cart.find(x=>x.id===id);if(i){if(i.qty>=p.stock)return toast('Sin más stock');i.qty++}else cart.push({id,name:p.name,price:p.price,qty:1,isCopy:false});renderCart()}
-    function renderCart(){document.getElementById('cart').innerHTML=cart.length?cart.map((i,n)=>`<div class="flex justify-between bg-slate-50 p-2 rounded-lg text-sm"><span>${i.qty}× ${i.name}</span><button onclick="cart.splice(${n},1);renderCart()" class="text-rose-600 font-bold">✕</button></div>`).join(''):'<p class="text-xs text-slate-400">Tu carrito está vacío.</p>';document.getElementById('cartTotal').textContent=peso(cart.reduce((s,i)=>s+i.price*i.qty,0))}
-    function copyPreview(){const size=document.getElementById('copySize').value,color=document.getElementById('copyColor').value,qty=Math.max(1,+document.getElementById('copyQty').value||1);const unit=(size==='Oficio'?700:500)+(color==='Color'?1000:0);document.getElementById('copyPreview').textContent=`Subtotal: ${peso(unit*qty)}`}
-    function addCopies(){const file=document.getElementById('copyImage').files[0];if(!file)return toast('Sube o toma una foto');const reader=new FileReader();reader.onload=()=>{const size=document.getElementById('copySize').value,color=document.getElementById('copyColor').value,qty=Math.max(1,+document.getElementById('copyQty').value||1);const unit=(size==='Oficio'?700:500)+(color==='Color'?1000:0);cart.push({id:'copy-'+Date.now(),name:`Copia ${size} ${color}`,price:unit,qty,isCopy:true,image:reader.result});renderCart();toast('Copias agregadas')};reader.readAsDataURL(file)}
-    function toggleDelivery(){document.getElementById('address').classList.toggle('hidden',document.getElementById('delivery').value!=='Domicilio')}
-    function togglePayment(){document.getElementById('nequi').classList.toggle('hidden',document.getElementById('payment').value!=='Transferencia (Nequi)')}
-    function sendOrder(){const name=document.getElementById('customerName').value.trim(),phone=document.getElementById('customerPhone').value.trim(),delivery=document.getElementById('delivery').value,address=document.getElementById('address').value.trim(),payment=document.getElementById('payment').value,notes=document.getElementById('notes').value.trim();if(!name||!phone)return toast('Completa nombre y teléfono');if(!cart.length)return toast('Agrega productos o copias');if(delivery==='Domicilio'&&!address)return toast('Escribe la dirección');const id='ORD-'+Math.floor(1000+Math.random()*9000),total=cart.reduce((s,i)=>s+i.price*i.qty,0),order={id,date:new Date().toISOString(),customer:name,phone,delivery,address,payment,notes,items:[...cart],total,status:'PENDIENTE'};state.orders.unshift(order);save();const text=`Hola *Santa Rita*, pedido *${id}*:\nCliente: ${name} (${phone})\nEntrega: ${delivery}${address?' - '+address:''}\nPago: ${payment}\n${cart.map(i=>`• ${i.qty}× ${i.name} - ${peso(i.price*i.qty)}`).join('\n')}\nTotal: *${peso(total)}*${notes?'\\nNota: '+notes:''}`;window.open('https://wa.me/573108105958?text='+encodeURIComponent(text),'_blank');cart=[];renderCart();toast(`Pedido ${id} guardado`)}
-    function renderAdmin(){
-      const today=new Date().toISOString().slice(0,10),salesToday=state.sales.filter(s=>s.date.slice(0,10)==today).reduce((a,s)=>a+s.total,0),active=state.orders.filter(o=>o.status!=='ENTREGADO'&&o.status!=='FINALIZADO').length,debt=state.debts.reduce((a,d)=>a+(d.total-(d.payments||[]).reduce((x,p)=>x+p.amount,0)),0);
-      document.getElementById('kpiSales').textContent=peso(salesToday);document.getElementById('kpiOrders').textContent=active;document.getElementById('kpiDebts').textContent=peso(debt);document.getElementById('kpiStock').textContent=state.inventory.filter(p=>p.stock<=5).length;
-      const panel=document.getElementById('adminPanel');
-      if(tab==='inventory') panel.innerHTML=`<div class="card p-4 space-y-3"><h3 class="font-extrabold">Agregar producto</h3><div class="grid sm:grid-cols-5 gap-2"><input id="invName" class="border rounded-lg px-3 py-2" placeholder="Nombre"><input id="invCategory" class="border rounded-lg px-3 py-2" placeholder="Categoría"><input id="invPrice" type="number" class="border rounded-lg px-3 py-2" placeholder="Precio"><input id="invStock" type="number" class="border rounded-lg px-3 py-2" placeholder="Stock"><button onclick="addProduct()" class="bg-emerald-600 text-white rounded-lg font-bold">Guardar</button></div><div class="overflow-x-auto"><table class="w-full text-sm"><thead><tr class="border-b text-left"><th>Producto</th><th>Precio</th><th>Stock</th><th></th></tr></thead><tbody>${state.inventory.map(p=>`<tr class="border-b"><td class="py-2">${p.name}</td><td>${peso(p.price)}</td><td>${p.stock}</td><td><button onclick="adjustStock('${p.id}',1)" class="px-2">+1</button><button onclick="adjustStock('${p.id}',-1)" class="px-2 text-rose-600">-1</button></td></tr>`).join('')}</tbody></table></div></div>`;
-      if(tab==='orders') panel.innerHTML=`<div class="card p-4 space-y-2">${state.orders.length?state.orders.map(o=>`<div class="border rounded-xl p-3"><div class="flex flex-wrap justify-between gap-2"><strong>${o.id} · ${o.customer}</strong><select onchange="setOrderStatus('${o.id}',this.value)" class="border rounded px-2 text-xs">${['PENDIENTE','ALISTADO EN TIENDA','DESPACHADO','EN CAMINO','LLEGADO','ENTREGADO','FINALIZADO'].map(s=>`<option ${o.status===s?'selected':''}>${s}</option>`).join('')}</select></div><p class="text-xs text-slate-600 mt-1">${o.items.map(i=>i.qty+'× '+i.name).join(', ')} · ${peso(o.total)}</p></div>`).join(''):'<p class="text-sm text-slate-500">Sin pedidos.</p>'}</div>`;
-      if(tab==='sales') panel.innerHTML=`<div class="card p-4"><h3 class="font-extrabold mb-3">Ventas registradas</h3>${state.sales.length?`<div class="overflow-x-auto"><table class="w-full text-sm"><tbody>${state.sales.map(s=>`<tr class="border-b"><td class="py-2">${s.id}</td><td>${new Date(s.date).toLocaleString('es-CO')}</td><td>${s.type||'POS'}</td><td class="font-bold">${peso(s.total)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="text-sm text-slate-500">Sin ventas.</p>'}</div>`;
-      if(tab==='debts') panel.innerHTML=`<div class="card p-4 grid md:grid-cols-2 gap-3"><div class="space-y-2"><h3 class="font-extrabold">Registrar fiado</h3><input id="debtName" class="w-full border rounded-lg px-3 py-2" placeholder="Cliente"><input id="debtPhone" class="w-full border rounded-lg px-3 py-2" placeholder="WhatsApp"><input id="debtItem" class="w-full border rounded-lg px-3 py-2" placeholder="Producto"><input id="debtAmount" type="number" class="w-full border rounded-lg px-3 py-2" placeholder="Valor"><button onclick="addDebt()" class="w-full bg-slate-900 text-white rounded-lg py-2 font-bold">Guardar deuda</button></div><div class="space-y-2"><h3 class="font-extrabold">Deudas</h3>${state.debts.map(d=>{const paid=(d.payments||[]).reduce((a,p)=>a+p.amount,0),bal=d.total-paid;return `<div class="border rounded-lg p-2 text-sm"><strong>${d.customer}</strong> · Total ${peso(d.total)} · Saldo ${peso(bal)}${bal?` <button onclick="addDebtPayment('${d.id}')" class="ml-2 text-emerald-700 font-bold">Abonar</button>`:' <span class="text-emerald-700 font-bold">PAGADO</span>'}</div>`}).join('')||'<p class="text-sm text-slate-500">Sin fiados.</p>'}</div></div>`;
-    }
-    function addProduct(){const name=document.getElementById('invName').value.trim(),category=document.getElementById('invCategory').value.trim()||'General',price=+document.getElementById('invPrice').value,stock=+document.getElementById('invStock').value;if(!name||price<=0)return toast('Completa nombre y precio');state.inventory.unshift({id:'p'+Date.now(),name,category,price,stock:stock||0});save();renderAdmin();renderCatalog();toast('Producto guardado')}
-    function adjustStock(id,n){const p=state.inventory.find(x=>x.id===id);if(p){p.stock=Math.max(0,p.stock+n);save();renderAdmin();renderCatalog()}}
-    function setOrderStatus(id,status){const o=state.orders.find(x=>x.id===id);if(o){o.status=status;save();toast('Estado actualizado')}}
-    function addDebt(){const customer=document.getElementById('debtName').value.trim(),phone=document.getElementById('debtPhone').value.trim(),item=document.getElementById('debtItem').value.trim(),total=+document.getElementById('debtAmount').value;if(!customer||!phone||!item||total<=0)return toast('Completa todos los datos');state.debts.unshift({id:'D-'+Date.now(),customer,phone,item,total,payments:[]});save();renderAdmin();toast('Deuda guardada')}
-    function addDebtPayment(id){const d=state.debts.find(x=>x.id===id),paid=(d.payments||[]).reduce((a,p)=>a+p.amount,0),bal=d.total-paid,amount=+prompt(`Saldo pendiente ${peso(bal)}. Monto del abono:`);if(!amount||amount<=0||amount>bal)return toast('Abono inválido');d.payments.push({amount,date:new Date().toISOString()});const newPaid=d.payments.reduce((a,p)=>a+p.amount,0),sale={id:'V-'+Date.now(),date:new Date().toISOString(),type:'Abono deuda '+d.id,total:amount};state.sales.unshift(sale);save();renderAdmin();const phone=d.phone.replace(/\D/g,''),remaining=d.total-newPaid,text=`Hola ${d.customer}, registramos un abono de ${peso(amount)} a tu deuda ${d.id}. Saldo pendiente: ${peso(remaining)}.`;window.open(`https://wa.me/57${phone}?text=${encodeURIComponent(text)}`,'_blank')}
+    <!-- Modal Abono a Deuda -->
+    <div id="payment-modal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-3 shadow-2xl">
+            <h3 class="text-lg font-extrabold text-slate-900">Registrar abono</h3>
+            <p id="payment-debt-summary" class="text-xs text-slate-600"></p>
+            <input id="payment-amount" type="number" min="1" placeholder="Monto del abono *" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+            <select id="payment-method" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                <option value="Efectivo">Efectivo</option>
+                <option value="Nequi">Nequi</option>
+                <option value="Transferencia (Nequi)">Transferencia (Nequi)</option>
+            </select>
+            <div class="flex gap-2">
+                <button onclick="closePaymentModal()" class="flex-1 py-2 rounded-xl bg-slate-200 font-bold text-sm">Cancelar</button>
+                <button onclick="confirmDebtPayment()" class="flex-1 py-2 rounded-xl bg-emerald-600 text-white font-bold text-sm">Guardar abono</button>
+            </div>
+        </div>
+    </div>
 
-    renderCatalog();renderCart();copyPreview();
-  </script>
+    <!-- Modal Recibo Imprimible -->
+    <div id="receipt-modal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div id="receipt-content" class="bg-white rounded-2xl max-w-md w-full p-5 space-y-3 shadow-2xl border border-slate-200">
+            <div class="text-center border-b pb-3">
+                <h3 class="text-base font-extrabold">La Papelería y Cacharrería Santa Rita</h3>
+                <p class="text-xs text-slate-500">Soporte: 310 810 5958</p>
+            </div>
+            <div id="receipt-body" class="text-xs space-y-2"></div>
+            <div class="flex gap-2 pt-2 no-print">
+                <button onclick="window.print()" class="flex-1 py-2 rounded-xl bg-slate-900 text-white font-bold text-sm">Imprimir</button>
+                <button onclick="closeReceiptModal()" class="flex-1 py-2 rounded-xl bg-slate-200 font-bold text-sm">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Escáner QR -->
+    <div id="scanner-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-4 space-y-3">
+            <h3 class="text-base font-extrabold">Escanear código QR / barras</h3>
+            <div id="qr-reader" class="w-full rounded-xl overflow-hidden"></div>
+            <button onclick="closeScanner()" class="w-full py-2 rounded-xl bg-rose-600 text-white font-bold text-sm">Cerrar cámara</button>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'santa_rita_state_v1';
+        const ADMIN_USERS = {
+            admin1: { pass: 'Rita2026*', role: 'Administrador' },
+            cajera2: { pass: 'Caja310#', role: 'Cajera / Moderador' }
+        };
+        const ORDER_STAGES = ['PENDIENTE', 'ALISTADO EN TIENDA', 'DESPACHADO', 'EN CAMINO', 'LLEGADO', 'ENTREGADO', 'FINALIZADO'];
+
+        const DEFAULT_STATE = {
+            categories: ['Cuadernos', 'Esferos', 'Arte', 'Cacharrería', 'Oficina'],
+            inventory: [
+                { id: 'p1', name: 'Cuaderno Argollado 100h', category: 'Cuadernos', price: 6500, stock: 25, code: 'SR-101', photo: '' },
+                { id: 'p2', name: 'Esfero Negro Punta Media', category: 'Esferos', price: 1500, stock: 60, code: 'SR-102', photo: '' },
+                { id: 'p3', name: 'Caja Colores ×12', category: 'Arte', price: 12000, stock: 15, code: 'SR-103', photo: '' },
+                { id: 'p4', name: 'Silicona Líquida 125ml', category: 'Cacharrería', price: 4200, stock: 18, code: 'SR-104', photo: '' }
+            ],
+            sales: [],
+            orders: [],
+            debts: []
+        };
+
+        let state = loadState();
+        let currentUser = null;
+        let selectedCategory = 'ALL';
+        let clientCart = [];
+        let posCart = [];
+        let debtDraftItems = [];
+        let debtFilter = 'ALL';
+        let clientReceiptData = '';
+        let copyImageData = '';
+        let invPhotoData = '';
+        let pendingDeliverOrderId = null;
+        let pendingPaymentDebtId = null;
+        let qrScanner = null;
+        let scannerTarget = 'pos';
+        let deferredPrompt = null;
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return structuredClone(DEFAULT_STATE);
+                return { ...structuredClone(DEFAULT_STATE), ...JSON.parse(raw) };
+            } catch {
+                return structuredClone(DEFAULT_STATE);
+            }
+        }
+
+        function saveState() {
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { console.error(e); }
+        }
+
+        function formatCOP(n) {
+            return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(Number(n || 0));
+        }
+
+        function showToast(msg, type = 'ok') {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.className = `fixed top-4 right-4 z-[999] max-w-sm px-4 py-3 rounded-xl text-sm font-semibold text-white shadow-xl ${type === 'error' ? 'bg-rose-600' : 'bg-slate-900'}`;
+            el.classList.remove('hidden');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+        }
+
+        // PWA Manifest via Blob
+        (function setupPWA() {
+            try {
+                const manifest = {
+                    name: 'La Papelería y Cacharrería Santa Rita',
+                    short_name: 'Santa Rita',
+                    start_url: '.',
+                    display: 'standalone',
+                    background_color: '#0f172a',
+                    theme_color: '#0f172a'
+                };
+                const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+                const link = document.createElement('link');
+                link.rel = 'manifest';
+                link.href = URL.createObjectURL(blob);
+                document.head.appendChild(link);
+            } catch {}
+        })();
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            document.getElementById('install-app-btn').classList.remove('hidden');
+        });
+
+        async function installPWA() {
+            if (!deferredPrompt) return;
+            deferredPrompt.prompt();
+            await deferredPrompt.userChoice;
+            deferredPrompt = null;
+            document.getElementById('install-app-btn').classList.add('hidden');
+        }
+
+        function toggleSupportMenu() {
+            document.getElementById('support-menu').classList.toggle('hidden');
+        }
+
+        // Auth & Mode
+        function openAdminLogin() {
+            if (currentUser) { switchMode('admin'); return; }
+            document.getElementById('login-modal').classList.remove('hidden');
+        }
+        function closeLoginModal() { document.getElementById('login-modal').classList.add('hidden'); }
+        function submitAdminLogin() {
+            const u = document.getElementById('login-user').value.trim();
+            const p = document.getElementById('login-pass').value;
+            if (!ADMIN_USERS[u] || ADMIN_USERS[u].pass !== p) {
+                return showToast('Usuario o contraseña incorrectos', 'error');
+            }
+            currentUser = { user: u, role: ADMIN_USERS[u].role };
+            closeLoginModal();
+            document.getElementById('btn-logout').classList.remove('hidden');
+            switchMode('admin');
+            showToast(`Bienvenido, ${u}`);
+        }
+        function logoutAdmin() {
+            currentUser = null;
+            document.getElementById('btn-logout').classList.add('hidden');
+            switchMode('client');
+            showToast('Sesión cerrada');
+        }
+        function switchMode(mode) {
+            const isAdmin = mode === 'admin' && !!currentUser;
+            document.getElementById('client-view').classList.toggle('hidden', isAdmin);
+            document.getElementById('admin-view').classList.toggle('hidden', !isAdmin);
+            document.getElementById('session-badge').textContent = isAdmin
+                ? `Admin: ${currentUser.user} (${currentUser.role})`
+                : 'Portal Cliente · Disponible';
+            if (isAdmin) renderAdminAll();
+        }
+        function switchAdminTab(tab) {
+            document.querySelectorAll('.admin-panel').forEach(p => p.classList.add('hidden'));
+            document.getElementById('tab-' + tab).classList.remove('hidden');
+            document.querySelectorAll('.admin-tab').forEach(b => {
+                const active = b.dataset.tab === tab;
+                b.className = `admin-tab px-4 py-2 rounded-xl text-xs font-extrabold shrink-0 ${active ? 'bg-slate-900 text-white' : 'bg-white text-slate-700 border border-slate-200'}`;
+            });
+            renderAdminAll();
+        }
+
+        // Image Compression
+        function compressImage(file, cb) {
+            const reader = new FileReader();
+            reader.onload = () => {
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    const max = 900;
+                    let { width, height } = img;
+                    if (width > max || height > max) {
+                        const r = Math.min(max / width, max / height);
+                        width = Math.round(width * r);
+                        height = Math.round(height * r);
+                    }
+                    canvas.width = width;
+                    canvas.height = height;
+                    canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+                    cb(canvas.toDataURL('image/jpeg', 0.72));
+                };
+                img.src = reader.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // Client Catalog & Cart
+        function renderClientCategories() {
+            const cats = ['ALL', ...new Set([...state.categories, ...state.inventory.map(i => i.category)])];
+            document.getElementById('client-categories').innerHTML = cats.map(c => `
+                <button onclick="selectedCategory='${c}';renderClientCategories();renderClientCatalog();" class="px-3.5 py-1.5 rounded-full text-xs font-bold shrink-0 ${selectedCategory === c ? 'bg-slate-900 text-white' : 'bg-white text-slate-700 border border-slate-200'}">${c === 'ALL' ? 'Todos' : c}</button>
+            `).join('');
+        }
+
+        function renderClientCatalog() {
+            const q = (document.getElementById('client-search').value || '').toLowerCase();
+            const list = state.inventory.filter(p =>
+                (selectedCategory === 'ALL' || p.category === selectedCategory) &&
+                (!q || p.name.toLowerCase().includes(q) || (p.code || '').toLowerCase().includes(q))
+            );
+            document.getElementById('client-catalog').innerHTML = list.map(p => `
+                <div class="glass-card p-3 flex flex-col justify-between gap-2">
+                    <div>
+                        ${p.photo ? `<img src="${p.photo}" class="w-full h-28 object-cover rounded-xl mb-2" alt="${p.name}" />` : ''}
+                        <span class="text-[10px] font-bold uppercase text-amber-700">${p.category}</span>
+                        <h4 class="font-bold text-sm text-slate-900">${p.name}</h4>
+                        <p class="text-xs text-slate-500">Stock: ${p.stock}</p>
+                    </div>
+                    <div class="flex items-center justify-between pt-1">
+                        <span class="font-extrabold text-sm text-slate-900">${formatCOP(p.price)}</span>
+                        <button ${p.stock <= 0 ? 'disabled' : ''} onclick="addToClientCart('${p.id}')" class="px-3 py-1.5 rounded-xl text-xs font-bold ${p.stock > 0 ? 'bg-amber-500 hover:bg-amber-400 text-slate-950' : 'bg-slate-200 text-slate-400'}">${p.stock > 0 ? 'Agregar' : 'Agotado'}</button>
+                    </div>
+                </div>
+            `).join('') || '<p class="text-sm text-slate-500">No hay productos que coincidan.</p>';
+        }
+
+        function addToClientCart(id) {
+            const p = state.inventory.find(x => x.id === id);
+            if (!p || p.stock <= 0) return;
+            const ex = clientCart.find(i => i.id === id);
+            if (ex) {
+                if (ex.qty >= p.stock) return showToast('Sin más stock disponible', 'error');
+                ex.qty++;
+            } else {
+                clientCart.push({ id: p.id, name: p.name, price: p.price, qty: 1 });
+            }
+            renderClientCart();
+            showToast(`Agregado: ${p.name}`);
+        }
+
+        function renderClientCart() {
+            const el = document.getElementById('client-cart');
+            if (!clientCart.length) {
+                el.innerHTML = '<p class="text-slate-400 text-xs">Tu carrito está vacío.</p>';
+                document.getElementById('client-cart-total').textContent = formatCOP(0);
+                return;
+            }
+            el.innerHTML = clientCart.map((item, idx) => `
+                <div class="flex items-center justify-between gap-2 bg-slate-50 p-2 rounded-xl">
+                    <div class="min-w-0">
+                        <p class="font-bold text-xs truncate">${item.qty}× ${item.name}</p>
+                        <p class="text-[11px] text-slate-500">${formatCOP(item.price * item.qty)}</p>
+                    </div>
+                    <button onclick="clientCart.splice(${idx},1);renderClientCart();" class="text-xs font-bold text-rose-600 px-2">✕</button>
+                </div>
+            `).join('');
+            const total = clientCart.reduce((s, i) => s + i.price * i.qty, 0);
+            document.getElementById('client-cart-total').textContent = formatCOP(total);
+        }
+
+        function toggleAddressField() {
+            const isDom = document.getElementById('client-delivery').value === 'Domicilio';
+            document.getElementById('client-address').classList.toggle('hidden', !isDom);
+        }
+        function togglePaymentBox() {
+            const isNequi = document.getElementById('client-payment').value === 'Transferencia (Nequi)';
+            document.getElementById('client-nequi-box').classList.toggle('hidden', !isNequi);
+        }
+        function handleClientReceipt(e) {
+            const f = e.target.files[0];
+            if (!f) return;
+            compressImage(f, data => {
+                clientReceiptData = data;
+                const img = document.getElementById('client-receipt-preview');
+                img.src = data;
+                img.classList.remove('hidden');
+            });
+        }
+
+        // Copies Service
+        function getCopyUnitPrice(size, color) {
+            const base = size === 'Oficio' ? 700 : 500;
+            return color === 'Color' ? base + 1000 : base;
+        }
+        function updateCopyPricePreview() {
+            const size = document.getElementById('copy-size')?.value || 'Carta';
+            const color = document.getElementById('copy-color')?.value || 'Blanco y negro';
+            const qty = Math.max(1, Number(document.getElementById('copy-qty')?.value || 1));
+            const unit = getCopyUnitPrice(size, color);
+            document.getElementById('copy-unit-price-badge').textContent = `${formatCOP(unit)} / copia`;
+            document.getElementById('copy-subtotal-preview').textContent = `Subtotal: ${formatCOP(unit * qty)}`;
+        }
+        function handleCopyImage(e) {
+            const f = e.target.files[0];
+            if (!f) return;
+            compressImage(f, data => {
+                copyImageData = data;
+                const img = document.getElementById('copy-image-preview');
+                img.src = data;
+                img.classList.remove('hidden');
+            });
+        }
+        function addCopyServiceToOrder() {
+            if (!copyImageData) return showToast('Sube o toma la foto de lo que quieres copiar', 'error');
+            const size = document.getElementById('copy-size').value;
+            const color = document.getElementById('copy-color').value;
+            const qty = Math.max(1, Number(document.getElementById('copy-qty').value || 1));
+            const unit = getCopyUnitPrice(size, color);
+            clientCart.push({
+                id: 'copy_' + Date.now(),
+                name: `Copia (${size}, ${color})`,
+                price: unit,
+                qty,
+                isCopy: true,
+                copySize: size,
+                copyColor: color,
+                copyImage: copyImageData
+            });
+            copyImageData = '';
+            document.getElementById('copy-image-input').value = '';
+            document.getElementById('copy-image-preview').classList.add('hidden');
+            document.getElementById('copy-qty').value = '1';
+            updateCopyPricePreview();
+            renderClientCart();
+            showToast('Copias agregadas al pedido');
+        }
+
+        function submitClientOrder() {
+            const name = document.getElementById('client-name').value.trim();
+            const phone = document.getElementById('client-phone').value.trim();
+            const delivery = document.getElementById('client-delivery').value;
+            const address = document.getElementById('client-address').value.trim();
+            const payment = document.getElementById('client-payment').value;
+            const notes = document.getElementById('client-notes').value.trim();
+            if (!name || !phone) return showToast('Completa tu nombre y teléfono', 'error');
+            if (!clientCart.length) return showToast('Agrega productos o copias', 'error');
+            if (delivery === 'Domicilio' && !address) return showToast('Escribe tu dirección', 'error');
+            if (payment === 'Transferencia (Nequi)' && !clientReceiptData) {
+                return showToast('Sube el comprobante de pago a Nequi antes de enviar', 'error');
+            }
+            const order = {
+                id: 'ORD-' + String(Math.floor(1000 + Math.random() * 9000)),
+                date: new Date().toISOString(),
+                customer: name,
+                phone,
+                delivery,
+                address,
+                payment,
+                notes,
+                receiptPhoto: payment === 'Transferencia (Nequi)' ? clientReceiptData : '',
+                items: clientCart.map(i => ({ ...i })),
+                total: clientCart.reduce((s, i) => s + i.price * i.qty, 0),
+                status: 'PENDIENTE',
+                attendedBy: '',
+                saleId: ''
+            };
+            state.orders.unshift(order);
+            saveState();
+
+            const copySummary = order.items.filter(i => i.isCopy).map(i => `• ${i.qty}× ${i.name} (imagen en panel)`).join('\n');
+            const text = encodeURIComponent(
+                `Hola *La Papelería y Cacharrería Santa Rita*, pedido *${order.id}*:\n` +
+                `Cliente: ${name} (${phone})\nEntrega: ${delivery}${address ? ' - ' + address : ''}\n` +
+                `Pago: ${payment}${payment === 'Transferencia (Nequi)' ? ' (Nequi 3108105958 / 3212543927 - comprobante en panel)' : ''}\n` +
+                order.items.map(i => `• ${i.qty}× ${i.name} - ${formatCOP(i.price * i.qty)}`).join('\n') +
+                (copySummary ? `\nCopias:\n${copySummary}` : '') +
+                `\nTotal: *${formatCOP(order.total)}*` +
+                (notes ? `\nNota: ${notes}` : '')
+            );
+            window.open(`https://wa.me/573108105958?text=${text}`, '_blank');
+
+            clientCart = [];
+            clientReceiptData = '';
+            document.getElementById('client-receipt-input').value = '';
+            document.getElementById('client-receipt-preview').classList.add('hidden');
+            renderClientCart();
+            renderOrderTracker(order.id);
+            document.getElementById('track-order-input').value = order.id;
+            showToast(`Pedido ${order.id} guardado`);
+        }
+
+        function renderOrderTracker(code) {
+            const clean = (code || '').trim().toUpperCase();
+            const o = state.orders.find(x => x.id.toUpperCase() === clean);
+            const el = document.getElementById('order-tracker-result');
+            if (!o) {
+                el.innerHTML = clean ? '<span class="text-rose-600 font-semibold">No se encontró el pedido.</span>' : 'Ingresa tu código de pedido para ver su estado.';
+                return;
+            }
+            const idx = ORDER_STAGES.indexOf(o.status);
+            el.innerHTML = `
+                <div class="p-3 rounded-xl bg-slate-50 border space-y-2">
+                    <div class="flex justify-between font-bold text-slate-900"><span>${o.id}</span><span class="text-amber-700">${o.status}</span></div>
+                    <div class="flex flex-wrap gap-1">
+                        ${ORDER_STAGES.map((st, i) => `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${i <= idx ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600'}">${st}</span>`).join('')}
+                    </div>
+                    ${o.attendedBy ? `<p class="text-[11px] text-slate-600">Atendido por: <strong>${o.attendedBy}</strong></p>` : ''}
+                </div>
+            `;
+        }
+
+        // Admin KPIs & POS
+        function renderKPIs() {
+            const today = new Date().toISOString().slice(0, 10);
+            const salesToday = state.sales.filter(s => s.date.slice(0, 10) === today).reduce((a, b) => a + b.total, 0);
+            const pendingOrders = state.orders.filter(o => o.status !== 'ENTREGADO' && o.status !== 'FINALIZADO').length;
+            const pendingDebts = state.debts.reduce((a, b) => a + getDebtBalance(b), 0);
+            const lowStock = state.inventory.filter(i => i.stock <= 5).length;
+            document.getElementById('admin-kpis').innerHTML = `
+                <div class="glass-card p-3"><p class="text-xs text-slate-500">Ventas hoy</p><p class="text-lg font-extrabold text-emerald-700">${formatCOP(salesToday)}</p></div>
+                <div class="glass-card p-3"><p class="text-xs text-slate-500">Pedidos activos</p><p class="text-lg font-extrabold text-amber-700">${pendingOrders}</p></div>
+                <div class="glass-card p-3"><p class="text-xs text-slate-500">Por cobrar (fiados)</p><p class="text-lg font-extrabold text-rose-700">${formatCOP(pendingDebts)}</p></div>
+                <div class="glass-card p-3"><p class="text-xs text-slate-500">Stock bajo</p><p class="text-lg font-extrabold text-slate-900">${lowStock}</p></div>
+            `;
+        }
+
+        function renderPOS() {
+            const q = (document.getElementById('pos-search').value || '').toLowerCase();
+            const items = state.inventory.filter(p => !q || p.name.toLowerCase().includes(q) || (p.code || '').toLowerCase().includes(q));
+            document.getElementById('pos-products').innerHTML = items.map(p => `
+                <button onclick="addToPOS('${p.id}')" class="text-left p-2.5 rounded-xl border border-slate-200 hover:border-amber-400 bg-white">
+                    <p class="font-bold text-xs truncate">${p.name}</p>
+                    <p class="text-[11px] text-slate-500">Stock: ${p.stock}</p>
+                    <p class="font-extrabold text-xs text-emerald-700 mt-1">${formatCOP(p.price)}</p>
+                </button>
+            `).join('');
+            renderPOSCart();
+        }
+        function addToPOS(id) {
+            const p = state.inventory.find(x => x.id === id);
+            if (!p || p.stock <= 0) return showToast('Sin stock', 'error');
+            const ex = posCart.find(i => i.id === id);
+            if (ex) {
+                if (ex.qty >= p.stock) return showToast('Stock insuficiente', 'error');
+                ex.qty++;
+            } else posCart.push({ id: p.id, name: p.name, price: p.price, qty: 1 });
+            renderPOSCart();
+        }
+        function renderPOSCart() {
+            document.getElementById('pos-cart').innerHTML = posCart.map((i, idx) => `
+                <div class="flex justify-between items-center bg-slate-50 p-2 rounded-xl text-xs">
+                    <span>${i.qty}× ${i.name}</span>
+                    <div class="flex items-center gap-2 font-bold">
+                        <span>${formatCOP(i.price * i.qty)}</span>
+                        <button onclick="posCart.splice(${idx},1);renderPOSCart();" class="text-rose-600">✕</button>
+                    </div>
+                </div>
+            `).join('') || '<p class="text-xs text-slate-400">Ticket vacío.</p>';
+            document.getElementById('pos-total').textContent = formatCOP(posCart.reduce((s, i) => s + i.price * i.qty, 0));
+        }
+        function completePOSSale() {
+            if (!posCart.length) return showToast('Agrega productos al ticket', 'error');
+            const staffName = document.getElementById('pos-staff-name').value.trim();
+            const staffPhone = document.getElementById('pos-staff-phone').value.trim();
+            if (!staffName || !staffPhone) return showToast('Indica nombre y teléfono de quien atendió', 'error');
+            const payment = document.getElementById('pos-payment').value;
+            const total = posCart.reduce((s, i) => s + i.price * i.qty, 0);
+            posCart.forEach(item => {
+                const p = state.inventory.find(x => x.id === item.id);
+                if (p) p.stock = Math.max(0, p.stock - item.qty);
+            });
+            const sale = {
+                id: 'V-' + String(state.sales.length + 1).padStart(4, '0'),
+                date: new Date().toISOString(),
+                type: 'POS',
+                staff: `${staffName} (${staffPhone})`,
+                payment,
+                items: posCart.map(i => ({ ...i })),
+                total
+            };
+            state.sales.unshift(sale);
+            saveState();
+            posCart = [];
+            renderPOS();
+            renderKPIs();
+            openReceipt(sale);
+            showToast(`Venta ${sale.id} registrada`);
+        }
+
+        // Orders
+        function renderOrders() {
+            const filter = document.getElementById('orders-filter').value;
+            const list = state.orders.filter(o => filter === 'ALL' || o.status === filter);
+            document.getElementById('orders-list').innerHTML = list.map(o => `
+                <div class="p-3.5 rounded-xl border border-slate-200 bg-white space-y-2">
+                    <div class="flex flex-wrap justify-between items-center gap-2">
+                        <div>
+                            <span class="font-extrabold text-sm">${o.id}</span> · <span class="text-xs text-slate-600">${o.customer} (${o.phone})</span>
+                            <p class="text-[11px] text-slate-500">${o.delivery}${o.address ? ' - ' + o.address : ''} · Pago: ${o.payment}</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <select onchange="updateOrderStatus('${o.id}', this.value)" class="px-2 py-1 rounded-lg border text-xs font-bold">
+                                ${ORDER_STAGES.map(st => `<option value="${st}" ${o.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+                            </select>
+                            <button onclick="openDeliverModal('${o.id}')" class="px-3 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold">Entregar</button>
+                            <button onclick="deleteOrder('${o.id}')" class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 text-xs font-bold">✕</button>
+                        </div>
+                    </div>
+                    <div class="text-xs text-slate-700">${o.items.map(i => `${i.qty}× ${i.name}`).join(', ')} · <strong>${formatCOP(o.total)}</strong></div>
+                    ${o.attendedBy ? `<p class="text-[11px] text-emerald-700 font-semibold">Entregado por: ${o.attendedBy}</p>` : ''}
+                    <div class="flex flex-wrap gap-2">
+                        ${o.items.filter(i => i.copyImage).map(i => `<img src="${i.copyImage}" class="w-24 h-20 object-cover rounded-lg border" alt="Copia" />`).join('')}
+                        ${o.receiptPhoto ? `<img src="${o.receiptPhoto}" class="w-28 h-20 object-cover rounded-lg border border-amber-300" alt="Comprobante" />` : ''}
+                    </div>
+                </div>
+            `).join('') || '<p class="text-sm text-slate-500">Sin pedidos.</p>';
+        }
+        function updateOrderStatus(id, status) {
+            const o = state.orders.find(x => x.id === id);
+            if (!o) return;
+            o.status = status;
+            saveState();
+            renderKPIs();
+            showToast(`Estado de ${id}: ${status}`);
+        }
+        function openDeliverModal(id) {
+            pendingDeliverOrderId = id;
+            document.getElementById('deliver-modal').classList.remove('hidden');
+        }
+        function closeDeliverModal() {
+            pendingDeliverOrderId = null;
+            document.getElementById('deliver-modal').classList.add('hidden');
+        }
+        function confirmOrderDelivery() {
+            const name = document.getElementById('deliver-staff-name').value.trim();
+            const phone = document.getElementById('deliver-staff-phone').value.trim();
+            if (!name || !phone) return showToast('Completa quien atendió', 'error');
+            const o = state.orders.find(x => x.id === pendingDeliverOrderId);
+            if (!o) return;
+            o.status = 'ENTREGADO';
+            o.attendedBy = `${name} (${phone})`;
+            o.items.forEach(item => {
+                if (!item.isCopy) {
+                    const p = state.inventory.find(x => x.id === item.id);
+                    if (p) p.stock = Math.max(0, p.stock - item.qty);
+                }
+            });
+            if (!o.saleId) {
+                const sale = {
+                    id: 'V-' + String(state.sales.length + 1).padStart(4, '0'),
+                    date: new Date().toISOString(),
+                    type: `Pedido ${o.id}`,
+                    staff: o.attendedBy,
+                    payment: o.payment,
+                    items: o.items,
+                    total: o.total
+                };
+                state.sales.unshift(sale);
+                o.saleId = sale.id;
+            }
+            saveState();
+            closeDeliverModal();
+            renderOrders();
+            renderKPIs();
+            showToast(`Pedido ${o.id} entregado y registrado en ventas`);
+        }
+        function deleteOrder(id) {
+            state.orders = state.orders.filter(o => o.id !== id);
+            saveState();
+            renderOrders();
+            renderKPIs();
+        }
+
+        // Inventory
+        function handleInvPhoto(e) {
+            const f = e.target.files[0];
+            if (!f) return;
+            compressImage(f, d => invPhotoData = d);
+        }
+        function saveInventoryItem() {
+            const name = document.getElementById('inv-name').value.trim();
+            const category = document.getElementById('inv-category').value.trim() || 'General';
+            const price = Number(document.getElementById('inv-price').value || 0);
+            const stock = Number(document.getElementById('inv-stock').value || 0);
+            const code = document.getElementById('inv-code').value.trim();
+            if (!name || price <= 0) return showToast('Completa nombre y precio', 'error');
+            if (!state.categories.includes(category)) state.categories.push(category);
+            state.inventory.unshift({ id: 'p_' + Date.now(), name, category, price, stock, code, photo: invPhotoData });
+            invPhotoData = '';
+            document.getElementById('inv-name').value = '';
+            document.getElementById('inv-price').value = '';
+            document.getElementById('inv-stock').value = '';
+            document.getElementById('inv-code').value = '';
+            document.getElementById('inv-photo-input').value = '';
+            saveState();
+            renderInventory();
+            renderClientCategories();
+            renderClientCatalog();
+            populateDebtSelect();
+            showToast('Producto guardado');
+        }
+        function adjustStock(id, delta) {
+            const p = state.inventory.find(x => x.id === id);
+            if (!p) return;
+            p.stock = Math.max(0, p.stock + delta);
+            saveState();
+            renderInventory();
+            renderClientCatalog();
+            renderKPIs();
+        }
+        function deleteInventoryItem(id) {
+            const idx = state.inventory.findIndex(x => x.id === id);
+            if (idx === -1) return;
+            const removed = state.inventory[idx];
+            state.inventory.splice(idx, 1);
+            saveState();
+            renderInventory();
+            renderClientCatalog();
+            renderPOS();
+            populateDebtSelect();
+            renderKPIs();
+            showToast(`Eliminado: ${removed.name}`);
+        }
+        function renderInventory() {
+            document.getElementById('category-suggestions').innerHTML = state.categories.map(c => `<option value="${c}"></option>`).join('');
+            document.getElementById('inventory-tbody').innerHTML = state.inventory.map(p => `
+                <tr>
+                    <td class="py-2 pr-3 font-bold">${p.name}</td>
+                    <td class="py-2 pr-3 text-xs">${p.category}</td>
+                    <td class="py-2 pr-3 text-xs">${p.code || '-'}</td>
+                    <td class="py-2 pr-3 font-semibold">${formatCOP(p.price)}</td>
+                    <td class="py-2 pr-3 font-extrabold ${p.stock <= 5 ? 'text-rose-600' : 'text-emerald-700'}">${p.stock}</td>
+                    <td class="py-2 flex flex-wrap gap-1">
+                        <button onclick="adjustStock('${p.id}',-5)" class="px-2 py-1 rounded bg-rose-100 text-rose-800 text-xs font-bold">-5</button>
+                        <button onclick="adjustStock('${p.id}',-1)" class="px-2 py-1 rounded bg-rose-100 text-rose-800 text-xs font-bold">-1</button>
+                        <button onclick="adjustStock('${p.id}',1)" class="px-2 py-1 rounded bg-emerald-100 text-emerald-800 text-xs font-bold">+1</button>
+                        <button onclick="adjustStock('${p.id}',5)" class="px-2 py-1 rounded bg-emerald-100 text-emerald-800 text-xs font-bold">+5</button>
+                        <button onclick="adjustStock('${p.id}',10)" class="px-2 py-1 rounded bg-emerald-100 text-emerald-800 text-xs font-bold">+10</button>
+                        <button onclick="deleteInventoryItem('${p.id}')" class="px-2 py-1 rounded bg-rose-600 text-white text-xs font-bold">Borrar</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // Sales
+        function renderSales() {
+            const period = document.getElementById('sales-period').value;
+            const now = new Date();
+            const dayStr = now.toISOString().slice(0, 10);
+            const monthStr = now.toISOString().slice(0, 7);
+            const rows = state.sales.filter(s => {
+                if (period === 'day') return s.date.slice(0, 10) === dayStr;
+                if (period === 'month') return s.date.slice(0, 7) === monthStr;
+                return true;
+            });
+            const total = rows.reduce((a, b) => a + b.total, 0);
+            const cash = rows.filter(s => s.payment === 'Efectivo').reduce((a, b) => a + b.total, 0);
+            const nequi = rows.filter(s => s.payment === 'Nequi' || s.payment === 'Transferencia (Nequi)').reduce((a, b) => a + b.total, 0);
+            document.getElementById('sales-summary').innerHTML = `
+                <div class="p-2.5 rounded-xl bg-slate-100 font-bold">Total: <span class="text-emerald-700">${formatCOP(total)}</span></div>
+                <div class="p-2.5 rounded-xl bg-slate-100 font-bold">Efectivo: ${formatCOP(cash)}</div>
+                <div class="p-2.5 rounded-xl bg-slate-100 font-bold">Nequi: ${formatCOP(nequi)}</div>
+                <div class="p-2.5 rounded-xl bg-slate-100 font-bold">Registros: ${rows.length}</div>
+            `;
+            document.getElementById('sales-tbody').innerHTML = rows.map(s => `
+                <tr>
+                    <td class="py-2 pr-3 font-bold">${s.id}</td>
+                    <td class="py-2 pr-3 text-xs">${new Date(s.date).toLocaleString('es-CO')}</td>
+                    <td class="py-2 pr-3 text-xs">${s.type}</td>
+                    <td class="py-2 pr-3 text-xs">${s.staff || '-'}</td>
+                    <td class="py-2 pr-3 text-xs">${s.payment}</td>
+                    <td class="py-2 pr-3 font-extrabold">${formatCOP(s.total)}</td>
+                    <td class="py-2"><button onclick='openReceiptById("${s.id}")' class="px-2 py-1 rounded bg-slate-900 text-white text-xs font-bold">Ver</button></td>
+                </tr>
+            `).join('');
+        }
+        function exportSalesCSV() {
+            const lines = ['ID,Fecha,Tipo,Atendio,Metodo,Total', ...state.sales.map(s => `${s.id},"${s.date}","${s.type}","${s.staff || ''}","${s.payment}",${s.total}`)];
+            const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'ventas_santa_rita.csv';
+            a.click();
+        }
+
+        // Debts
+        function populateDebtSelect() {
+            document.getElementById('debt-product-select').innerHTML =
+                '<option value="">-- Seleccionar producto (opcional) --</option>' +
+                state.inventory.map(p => `<option value="${p.id}">${p.name} (${formatCOP(p.price)} · Stock ${p.stock})</option>`).join('');
+        }
+        function onDebtProductSelect() {
+            const id = document.getElementById('debt-product-select').value;
+            const p = state.inventory.find(x => x.id === id);
+            if (!p) return;
+            document.getElementById('debt-item-name').value = p.name;
+            document.getElementById('debt-item-price').value = p.price;
+        }
+        function addDebtItem() {
+            const prodId = document.getElementById('debt-product-select').value;
+            const name = document.getElementById('debt-item-name').value.trim();
+            const price = Number(document.getElementById('debt-item-price').value || 0);
+            const qty = Math.max(1, Number(document.getElementById('debt-item-qty').value || 1));
+            if (!name || price <= 0) return showToast('Indica producto y precio', 'error');
+            debtDraftItems.push({ prodId, name, price, qty });
+            document.getElementById('debt-item-name').value = '';
+            document.getElementById('debt-item-price').value = '';
+            document.getElementById('debt-item-qty').value = '1';
+            renderDebtDraft();
+        }
+        function renderDebtDraft() {
+            document.getElementById('debt-draft-items').innerHTML = debtDraftItems.map((i, idx) => `
+                <div class="flex justify-between bg-slate-50 px-2.5 py-1.5 rounded-lg">
+                    <span>${i.qty}× ${i.name}</span>
+                    <span>${formatCOP(i.price * i.qty)} <button onclick="debtDraftItems.splice(${idx},1);renderDebtDraft();" class="text-rose-600 font-bold ml-1">✕</button></span>
+                </div>
+            `).join('');
+            document.getElementById('debt-draft-total').textContent = formatCOP(debtDraftItems.reduce((s, i) => s + i.price * i.qty, 0));
+        }
+        function saveDebt() {
+            const customer = document.getElementById('debt-customer').value.trim();
+            const phone = document.getElementById('debt-phone').value.trim();
+            if (!customer || !phone || !debtDraftItems.length) return showToast('Completa cliente, teléfono y productos', 'error');
+            debtDraftItems.forEach(i => {
+                if (i.prodId) {
+                    const p = state.inventory.find(x => x.id === i.prodId);
+                    if (p) p.stock = Math.max(0, p.stock - i.qty);
+                }
+            });
+            const debt = {
+                id: 'D-' + String(Date.now()).slice(-4),
+                date: new Date().toISOString(),
+                customer,
+                phone,
+                items: [...debtDraftItems],
+                total: debtDraftItems.reduce((s, i) => s + i.price * i.qty, 0),
+                payments: [],
+                paid: false,
+                saleId: ''
+            };
+            state.debts.unshift(debt);
+            debtDraftItems = [];
+            document.getElementById('debt-customer').value = '';
+            document.getElementById('debt-phone').value = '';
+            document.getElementById('debt-product-select').value = '';
+            document.getElementById('debt-item-name').value = '';
+            document.getElementById('debt-item-price').value = '';
+            document.getElementById('debt-item-qty').value = '1';
+            saveState();
+            renderDebtDraft();
+            renderDebts();
+            renderInventory();
+            renderKPIs();
+            showToast('Deuda guardada');
+        }
+        function getDebtPaidAmount(d) {
+            if (Array.isArray(d.payments) && d.payments.length) {
+                return d.payments.reduce((s, p) => s + Number(p.amount || 0), 0);
+            }
+            return d.paid ? Number(d.total || 0) : 0;
+        }
+        function getDebtBalance(d) {
+            return Math.max(0, Number(d.total || 0) - getDebtPaidAmount(d));
+        }
+        function openPaymentModal(id) {
+            const d = state.debts.find(x => x.id === id);
+            if (!d) return;
+            const balance = getDebtBalance(d);
+            if (balance <= 0) return showToast('Esta deuda ya está en $0');
+            pendingPaymentDebtId = id;
+            document.getElementById('payment-debt-summary').textContent = `${d.customer} · Total: ${formatCOP(d.total)} · Saldo pendiente: ${formatCOP(balance)}`;
+            document.getElementById('payment-amount').value = String(balance);
+            document.getElementById('payment-modal').classList.remove('hidden');
+        }
+        function closePaymentModal() {
+            pendingPaymentDebtId = null;
+            document.getElementById('payment-modal').classList.add('hidden');
+        }
+        function confirmDebtPayment() {
+            const d = state.debts.find(x => x.id === pendingPaymentDebtId);
+            if (!d) return;
+            const balance = getDebtBalance(d);
+            const amount = Number(document.getElementById('payment-amount').value || 0);
+            const method = document.getElementById('payment-method').value;
+            if (!amount || amount <= 0) return showToast('Ingresa un monto de abono válido', 'error');
+            if (amount > balance) return showToast(`El abono no puede superar el saldo (${formatCOP(balance)})`, 'error');
+
+            if (!Array.isArray(d.payments)) d.payments = [];
+            const paymentRecord = {
+                id: 'AB-' + String(Date.now()).slice(-4),
+                date: new Date().toISOString(),
+                amount,
+                method
+            };
+            d.payments.push(paymentRecord);
+
+            const sale = {
+                id: 'V-' + String(state.sales.length + 1).padStart(4, '0'),
+                date: paymentRecord.date,
+                type: `Abono deuda ${d.id} (${d.customer})`,
+                staff: currentUser ? currentUser.user : 'Admin',
+                payment: method,
+                items: [{ id: d.id, name: `Abono ${d.id} - ${d.customer}`, price: amount, qty: 1 }],
+                total: amount,
+                debtId: d.id
+            };
+            state.sales.unshift(sale);
+
+            const newBalance = getDebtBalance(d);
+            d.paid = newBalance === 0;
+            saveState();
+            closePaymentModal();
+            renderDebts();
+            renderSales();
+            renderKPIs();
+            sendDebtWhatsApp(d.id, paymentRecord);
+            showToast(newBalance === 0 ? 'Deuda saldada en su totalidad' : `Abono registrado. Saldo: ${formatCOP(newBalance)}`);
+        }
+        function setDebtFilter(f) { debtFilter = f; renderDebts(); }
+        function toggleDebtPaid(id) {
+            const d = state.debts.find(x => x.id === id);
+            if (!d) return;
+            const balance = getDebtBalance(d);
+            if (!d.paid && balance > 0) {
+                if (!Array.isArray(d.payments)) d.payments = [];
+                const paymentRecord = {
+                    id: 'AB-' + String(Date.now()).slice(-4),
+                    date: new Date().toISOString(),
+                    amount: balance,
+                    method: 'Efectivo'
+                };
+                d.payments.push(paymentRecord);
+                state.sales.unshift({
+                    id: 'V-' + String(state.sales.length + 1).padStart(4, '0'),
+                    date: paymentRecord.date,
+                    type: `Pago total deuda ${d.id} (${d.customer})`,
+                    staff: currentUser ? currentUser.user : 'Admin',
+                    payment: 'Efectivo',
+                    items: [{ id: d.id, name: `Pago total ${d.id} - ${d.customer}`, price: balance, qty: 1 }],
+                    total: balance,
+                    debtId: d.id
+                });
+                d.paid = true;
+                saveState();
+                renderDebts();
+                renderSales();
+                renderKPIs();
+                sendDebtWhatsApp(d.id, paymentRecord);
+            } else {
+                d.paid = false;
+                d.payments = [];
+                state.sales = state.sales.filter(s => s.debtId !== d.id && !s.type.includes(`deuda ${d.id} `));
+                saveState();
+                renderDebts();
+                renderSales();
+                renderKPIs();
+                showToast('Deuda reabierta y abonos revertidos');
+            }
+        }
+        function sendDebtWhatsApp(id, lastPayment = null) {
+            const d = state.debts.find(x => x.id === id);
+            if (!d) return;
+            const phone = d.phone.replace(/\D/g, '');
+            const paidAmt = getDebtPaidAmount(d);
+            const balance = getDebtBalance(d);
+            let msgText = '';
+            if (balance === 0) {
+                msgText =
+                    `Hola ${d.customer}, saludo de *La Papelería y Cacharrería Santa Rita*.\n` +
+                    `Te confirmamos que tu deuda *${d.id}* ha sido *PAGADA EN SU TOTALIDAD* (Saldo: *$0*).\n` +
+                    (lastPayment ? `Último abono: *${formatCOP(lastPayment.amount)}* (${lastPayment.method})\n` : '') +
+                    `Total abonado: *${formatCOP(paidAmt)}*. ¡Gracias por tu compra!`;
+            } else if (lastPayment) {
+                msgText =
+                    `Hola ${d.customer}, saludo de *La Papelería y Cacharrería Santa Rita*.\n` +
+                    `Registramos un *ABONO* a tu deuda *${d.id}*:\n` +
+                    `• Abono de hoy: *${formatCOP(lastPayment.amount)}* (${lastPayment.method})\n` +
+                    `• Total deuda: ${formatCOP(d.total)}\n` +
+                    `• Total abonado: ${formatCOP(paidAmt)}\n` +
+                    `• *Saldo pendiente: ${formatCOP(balance)}*`;
+            } else {
+                msgText =
+                    `Hola ${d.customer}, saludo de *La Papelería y Cacharrería Santa Rita*.\n` +
+                    `Recordatorio de deuda *${d.id}* (*PENDIENTE*):\n` +
+                    d.items.map(i => `• ${i.qty}× ${i.name} - ${formatCOP(i.price * i.qty)}`).join('\n') +
+                    `\nTotal: ${formatCOP(d.total)} · Abonado: ${formatCOP(paidAmt)} · *Saldo: ${formatCOP(balance)}*`;
+            }
+            window.open(`https://wa.me/57${phone}?text=${encodeURIComponent(msgText)}`, '_blank');
+        }
+        function renderDebts() {
+            const pending = state.debts.reduce((s, d) => s + getDebtBalance(d), 0);
+            const paid = state.debts.reduce((s, d) => s + getDebtPaidAmount(d), 0);
+            document.getElementById('debts-totals').innerHTML = `
+                <div class="p-2.5 rounded-xl bg-rose-50 text-rose-800 font-bold">Pendiente: ${formatCOP(pending)}</div>
+                <div class="p-2.5 rounded-xl bg-emerald-50 text-emerald-800 font-bold">Abonado / Pagado: ${formatCOP(paid)}</div>
+            `;
+            const list = state.debts.filter(d => debtFilter === 'ALL' || (debtFilter === 'PAID' ? getDebtBalance(d) === 0 : getDebtBalance(d) > 0));
+            document.getElementById('debts-list').innerHTML = list.map(d => {
+                const paidAmt = getDebtPaidAmount(d);
+                const balance = getDebtBalance(d);
+                const isSettled = balance === 0;
+                const paymentsHtml = Array.isArray(d.payments) && d.payments.length
+                    ? `<div class="text-[11px] text-slate-500 space-y-0.5">${d.payments.map(p => `<div>• Abono ${formatCOP(p.amount)} (${p.method}) - ${new Date(p.date).toLocaleDateString('es-CO')}</div>`).join('')}</div>`
+                    : '';
+                return `
+                <div class="p-3 rounded-xl border bg-white space-y-2">
+                    <div class="flex flex-wrap justify-between items-center gap-2">
+                        <div>
+                            <span class="font-extrabold text-sm">${d.customer}</span> <span class="text-xs text-slate-500">(${d.phone})</span>
+                            <span class="ml-2 px-2 py-0.5 rounded-full text-[10px] font-bold ${isSettled ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${isSettled ? 'PAGADO TODO ($0)' : 'PENDIENTE'}</span>
+                        </div>
+                        <div class="text-right text-xs">
+                            <div>Total: <strong>${formatCOP(d.total)}</strong></div>
+                            <div class="text-emerald-700">Abonado: ${formatCOP(paidAmt)}</div>
+                            <div class="text-rose-700 font-extrabold">Saldo: ${formatCOP(balance)}</div>
+                        </div>
+                    </div>
+                    <p class="text-xs text-slate-600">${d.items.map(i => `${i.qty}× ${i.name}`).join(', ')}</p>
+                    ${paymentsHtml}
+                    <div class="flex flex-wrap gap-2">
+                        ${!isSettled ? `<button onclick="openPaymentModal('${d.id}')" class="px-3 py-1 rounded-lg bg-amber-500 text-slate-950 text-xs font-extrabold">Abonar</button>` : ''}
+                        <button onclick="toggleDebtPaid('${d.id}')" class="px-3 py-1 rounded-lg text-xs font-bold ${isSettled ? 'bg-slate-200 text-slate-800' : 'bg-emerald-600 text-white'}">${isSettled ? 'Reabrir deuda' : 'Marcar PAGADO TODO'}</button>
+                        <button onclick="sendDebtWhatsApp('${d.id}')" class="px-3 py-1 rounded-lg bg-emerald-100 text-emerald-900 text-xs font-bold">WhatsApp</button>
+                    </div>
+                </div>
+            `;
+            }).join('') || '<p class="text-sm text-slate-500">Sin deudas en este filtro.</p>';
+        }
+
+        // Receipt
+        function openReceipt(sale) {
+            document.getElementById('receipt-body').innerHTML = `
+                <div class="flex justify-between"><span>Recibo: <strong>${sale.id}</strong></span><span>${new Date(sale.date).toLocaleString('es-CO')}</span></div>
+                <p>Tipo: <strong>${sale.type}</strong> · Pago: <strong>${sale.payment}</strong></p>
+                <p>Atendió: <strong>${sale.staff || '-'}</strong></p>
+                <div class="border-t pt-2 space-y-1">
+                    ${(sale.items || []).map(i => `<div class="flex justify-between"><span>${i.qty}× ${i.name}</span><span>${formatCOP(i.price * i.qty)}</span></div>`).join('')}
+                </div>
+                <div class="flex justify-between font-extrabold text-sm border-t pt-2"><span>Total</span><span>${formatCOP(sale.total)}</span></div>
+            `;
+            document.getElementById('receipt-modal').classList.remove('hidden');
+        }
+        function openReceiptById(id) {
+            const s = state.sales.find(x => x.id === id);
+            if (s) openReceipt(s);
+        }
+        function closeReceiptModal() { document.getElementById('receipt-modal').classList.add('hidden'); }
+
+        // QR Scanner
+        async function openScanner(target) {
+            scannerTarget = target;
+            document.getElementById('scanner-modal').classList.remove('hidden');
+            try {
+                qrScanner = new Html5Qrcode('qr-reader');
+                await qrScanner.start(
+                    { facingMode: 'environment' },
+                    { fps: 10, qrbox: 220 },
+                    (decoded) => {
+                        if (scannerTarget === 'inv') {
+                            document.getElementById('inv-code').value = decoded;
+                        } else {
+                            document.getElementById('pos-search').value = decoded;
+                            renderPOS();
+                        }
+                        closeScanner();
+                        showToast(`Código leído: ${decoded}`);
+                    }
+                );
+            } catch {
+                showToast('No se pudo abrir la cámara', 'error');
+            }
+        }
+        async function closeScanner() {
+            if (qrScanner) {
+                try { await qrScanner.stop(); await qrScanner.clear(); } catch {}
+                qrScanner = null;
+            }
+            document.getElementById('scanner-modal').classList.add('hidden');
+        }
+
+        function renderAdminAll() {
+            renderKPIs();
+            renderPOS();
+            renderOrders();
+            renderInventory();
+            renderSales();
+            renderDebts();
+            populateDebtSelect();
+        }
+
+        // Init
+        window.addEventListener('DOMContentLoaded', () => {
+            renderClientCategories();
+            renderClientCatalog();
+            renderClientCart();
+            updateCopyPricePreview();
+        });
+    </script>
 </body>
 </html>
